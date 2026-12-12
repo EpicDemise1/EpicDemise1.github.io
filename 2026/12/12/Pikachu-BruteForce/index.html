@@ -94,7 +94,7 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:image" content="https://epicdemise1.github.io/images/redefine-og.webp">
 <meta property="article:published_time" content="2026-12-12T12:39:20.000Z">
-<meta property="article:modified_time" content="2026-12-12T15:35:13.586Z">
+<meta property="article:modified_time" content="2026-12-12T15:45:02.017Z">
 <meta property="article:author" content="Demise">
 <meta property="article:tag" content="CTF&#x2F;Web">
 <meta name="twitter:card" content="summary">
@@ -621,8 +621,8 @@
     
         <span class="article-date article-meta-item">
             <i class="fa-regular fa-wrench"></i>&nbsp;
-            <span class="desktop">2026-12-12 23:35:13</span>
-            <span class="mobile">2026-12-12 23:35:13</span>
+            <span class="desktop">2026-12-12 23:45:02</span>
+            <span class="mobile">2026-12-12 23:45:02</span>
             <span class="hover-info">更新</span>
         </span>
     
@@ -718,43 +718,43 @@
 <li>使用Brup进行爆破，打开Burp，用内嵌浏览器打开目标页面，随便输入用户名和密码后提交，拦截请求。<img  
                      lazyload
                      src="/images/loading.svg"
-                     data-src="/2026/12/12/Pikachu-BruteForce/brute1-1.png"
+                     data-src="/2026/12/12/Pikachu-BruteForce/brute1-1.webp"
                       class=""
                 >
 <img  
                      lazyload
                      src="/images/loading.svg"
-                     data-src="/2026/12/12/Pikachu-BruteForce/brute1-2.png"
+                     data-src="/2026/12/12/Pikachu-BruteForce/brute1-2.webp"
                       class=""
                 ></li>
 <li>将拦截到的请求发送到攻击器内。<img  
                      lazyload
                      src="/images/loading.svg"
-                     data-src="/2026/12/12/Pikachu-BruteForce/brute1-3.png"
+                     data-src="/2026/12/12/Pikachu-BruteForce/brute1-3.webp"
                       class=""
                 ></li>
 <li>添加载荷位置。<img  
                      lazyload
                      src="/images/loading.svg"
-                     data-src="/2026/12/12/Pikachu-BruteForce/brute1-4.png"
+                     data-src="/2026/12/12/Pikachu-BruteForce/brute1-4.webp"
                       class=""
                 ></li>
 <li>爆破类型选择为 <strong>Cluster bomb（集群炸弹）</strong>，实现用户名、密码字典全部组合爆破，载荷类型选择为简单列表，可以导入字典，这里我用Pikachu提示的三个用户做示范，两个载荷位置的配置相同。<img  
                      lazyload
                      src="/images/loading.svg"
-                     data-src="/2026/12/12/Pikachu-BruteForce/brute1-5.png"
+                     data-src="/2026/12/12/Pikachu-BruteForce/brute1-5.webp"
                       class=""
                 ></li>
 <li>开始攻击，等待攻击结束，通过视图过滤检索成功的payload。<img  
                      lazyload
                      src="/images/loading.svg"
-                     data-src="/2026/12/12/Pikachu-BruteForce/brute1-6.png"
+                     data-src="/2026/12/12/Pikachu-BruteForce/brute1-6.webp"
                       class=""
                 >
 <img  
                      lazyload
                      src="/images/loading.svg"
-                     data-src="/2026/12/12/Pikachu-BruteForce/brute1-7.png"
+                     data-src="/2026/12/12/Pikachu-BruteForce/brute1-7.webp"
                       class=""
                 ></li>
 <li>根据检索结果可知三个用户的用户名和密码。</li>
@@ -764,25 +764,25 @@
 <li>使用Brup进行爆破，打开Burp，用内嵌浏览器打开目标页面，随便输入用户名、密码和验证码后提交，拦截请求。<img  
                      lazyload
                      src="/images/loading.svg"
-                     data-src="/2026/12/12/Pikachu-BruteForce/brute2-1.png"
+                     data-src="/2026/12/12/Pikachu-BruteForce/brute2-1.webp"
                       class=""
                 >
 <img  
                      lazyload
                      src="/images/loading.svg"
-                     data-src="/2026/12/12/Pikachu-BruteForce/brute2-2.png"
+                     data-src="/2026/12/12/Pikachu-BruteForce/brute2-2.webp"
                       class=""
                 ></li>
 <li>期间拦截到生成验证码的请求。<img  
                      lazyload
                      src="/images/loading.svg"
-                     data-src="/2026/12/12/Pikachu-BruteForce/brute2-3.png"
+                     data-src="/2026/12/12/Pikachu-BruteForce/brute2-3.webp"
                       class=""
                 ></li>
 <li>整体流程为：<img  
                      lazyload
                      src="/images/loading.svg"
-                     data-src="/2026/12/12/Pikachu-BruteForce/brute2-4.png"
+                     data-src="/2026/12/12/Pikachu-BruteForce/brute2-4.webp"
                       class=""
                 ></li>
 <li>测试发现一次验证码可以反复使用，所以同<a href="#%E5%9F%BA%E4%BA%8E%E8%A1%A8%E5%8D%95%E7%9A%84%E6%9A%B4%E5%8A%9B%E7%A0%B4%E8%A7%A3">基于表单的暴力破解</a>,使用攻击器可以获得用户名和密码。</li>
@@ -792,13 +792,13 @@
 <li>使用Brup进行爆破，打开Burp，用内嵌浏览器打开目标页面，随便输入用户名、密码和验证码后提交，拦截请求。<img  
                      lazyload
                      src="/images/loading.svg"
-                     data-src="/2026/12/12/Pikachu-BruteForce/brute3-1.png"
+                     data-src="/2026/12/12/Pikachu-BruteForce/brute3-1.webp"
                       class=""
                 >
 <img  
                      lazyload
                      src="/images/loading.svg"
-                     data-src="/2026/12/12/Pikachu-BruteForce/brute3-2.png"
+                     data-src="/2026/12/12/Pikachu-BruteForce/brute3-2.webp"
                       class=""
                 ></li>
 <li>测试发现同<a href="#%E9%AA%8C%E8%AF%81%E7%A0%81%E7%BB%95%E8%BF%87on-server">验证码绕过(on server)</a>,使用攻击器可以获得用户名和密码。</li>
@@ -825,7 +825,7 @@
         
             <li>
                 <strong>更新于
-                    :</strong> 2026-12-12 23:35:13
+                    :</strong> 2026-12-12 23:45:02
             </li>
         
         <li>
