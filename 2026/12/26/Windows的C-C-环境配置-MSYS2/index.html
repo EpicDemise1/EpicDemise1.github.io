@@ -94,7 +94,7 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:image" content="https://epicdemise1.github.io/images/redefine-og.webp">
 <meta property="article:published_time" content="2026-12-26T09:07:31.000Z">
-<meta property="article:modified_time" content="2026-12-26T09:07:31.444Z">
+<meta property="article:modified_time" content="2026-12-26T09:11:28.701Z">
 <meta property="article:author" content="Demise">
 <meta property="article:tag" content="编程">
 <meta name="twitter:card" content="summary">
@@ -562,7 +562,7 @@
         <div class="label text-third-text-color text-sm">标签</div>
     </a>
     <a class="item tag-count-item flex flex-col justify-center items-center w-20" href="/categories">
-        <div class="number text-2xl sm:text-xl text-second-text-color font-semibold">12</div>
+        <div class="number text-2xl sm:text-xl text-second-text-color font-semibold">14</div>
         <div class="label text-third-text-color text-sm">分类</div>
     </a>
     <a class="item tag-count-item flex flex-col justify-center items-center w-20" href="/archives">
@@ -621,8 +621,8 @@
     
         <span class="article-date article-meta-item">
             <i class="fa-regular fa-wrench"></i>&nbsp;
-            <span class="desktop">2026-12-26 17:07:31</span>
-            <span class="mobile">2026-12-26 17:07:31</span>
+            <span class="desktop">2026-12-26 17:11:28</span>
+            <span class="mobile">2026-12-26 17:11:28</span>
             <span class="hover-info">更新</span>
         </span>
     
@@ -646,7 +646,7 @@
                             <li>></li>
                         
                         <li>
-                            <a href="/categories/%E7%B3%BB%E7%BB%9F/Linux/">Linux</a>&nbsp;
+                            <a href="/categories/%E7%B3%BB%E7%BB%9F/Windows/">Windows</a>&nbsp;
                         </li>
                     
                     
@@ -656,7 +656,7 @@
                             <li>></li>
                         
                         <li>
-                            <a href="/categories/%E7%B3%BB%E7%BB%9F/Linux/%E7%BC%96%E7%A8%8B%E7%8E%AF%E5%A2%83/">编程环境</a>&nbsp;
+                            <a href="/categories/%E7%B3%BB%E7%BB%9F/Windows/%E7%BC%96%E7%A8%8B%E7%8E%AF%E5%A2%83/">编程环境</a>&nbsp;
                         </li>
                     
                     
@@ -714,14 +714,14 @@
 <p>安装过程中可以想要的安装文件夹，建议使用默认的，</p>
 <h3 id="2-UCRT64-配置"><a href="#2-UCRT64-配置" class="headerlink" title="2. UCRT64 配置"></a>2. <code>UCRT64</code> 配置</h3><h4 id="1-换源"><a href="#1-换源" class="headerlink" title="1. 换源"></a>1. 换源</h4><p>在<code>msys2</code>安装目录下，<code>etc/pacman.d/</code>中配置，我的目录为<code>C:\msys64\etc\pacman.d</code><br>修改<code>mirrorlist.msys</code>和<code>mirrorlist.mingw</code>文件，分别把国内镜像源复制到顶层</p>
 <h4 id="2-更新系统"><a href="#2-更新系统" class="headerlink" title="2. 更新系统"></a>2. 更新系统</h4><p>在<code>UCRT64</code>终端内运行</p>
-<div class="code-container" data-rel="Bash"><figure class="iseeu highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">pacman -Sy <span class="comment"># 刷新</span></span><br><span class="line">pacman -Syu <span class="comment"># 更新</span></span><br></pre></td></tr></table></figure></div>
+<div class="code-container" data-rel="Bash"><figure class="iseeu highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">pacman <span class="attr">-Sy</span> <span class="comment"># 刷新</span></span><br><span class="line">pacman <span class="attr">-Syu</span> <span class="comment"># 更新</span></span><br></pre></td></tr></table></figure></div>
 
 <h4 id="3-安装C-C"><a href="#3-安装C-C" class="headerlink" title="3. 安装C&#x2F;C++"></a>3. 安装C&#x2F;C++</h4><p>在<code>UCRT64</code>终端内运行</p>
-<div class="code-container" data-rel="Bash"><figure class="iseeu highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">pacman -S mingw-w64-ucrt-x86_64-gcc</span><br></pre></td></tr></table></figure></div>
+<div class="code-container" data-rel="Bash"><figure class="iseeu highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">pacman <span class="attr">-S</span> mingw-w64-ucrt-x86_64-gcc</span><br></pre></td></tr></table></figure></div>
 
 <h4 id="4-添加环境变量PATH"><a href="#4-添加环境变量PATH" class="headerlink" title="4. 添加环境变量PATH"></a>4. 添加环境变量PATH</h4><p>将<code>C:\msys64\ucrt64\bin</code>添加到环境变量</p>
 <h2 id="验证"><a href="#验证" class="headerlink" title="验证"></a>验证</h2><p>添加环境变量后，在<code>PowerShell</code>内运行</p>
-<div class="code-container" data-rel="Bash"><figure class="iseeu highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">gcc --version</span><br><span class="line">g++ --version</span><br><span class="line">gdb --version</span><br></pre></td></tr></table></figure></div>
+<div class="code-container" data-rel="Bash"><figure class="iseeu highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">gcc <span class="attr">--version</span></span><br><span class="line">g++ <span class="attr">--version</span></span><br><span class="line">gdb <span class="attr">--version</span></span><br></pre></td></tr></table></figure></div>
 
 <h2 id="添加其他程序"><a href="#添加其他程序" class="headerlink" title="添加其他程序"></a>添加其他程序</h2><p>类似的，在<code>UCRT64</code>终端中通过<code>pacman</code>安装</p>
 
@@ -738,7 +738,7 @@
         
             <li>
                 <strong>更新于
-                    :</strong> 2026-12-26 17:07:31
+                    :</strong> 2026-12-26 17:11:28
             </li>
         
         <li>

@@ -94,7 +94,7 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:image" content="https://epicdemise1.github.io/images/redefine-og.webp">
 <meta property="article:published_time" content="2026-12-13T05:14:08.000Z">
-<meta property="article:modified_time" content="2026-12-15T04:13:36.880Z">
+<meta property="article:modified_time" content="2026-12-26T09:11:37.992Z">
 <meta property="article:author" content="Demise">
 <meta property="article:tag" content="CTF-WP&#x2F;PWN">
 <meta name="twitter:card" content="summary">
@@ -562,7 +562,7 @@
         <div class="label text-third-text-color text-sm">标签</div>
     </a>
     <a class="item tag-count-item flex flex-col justify-center items-center w-20" href="/categories">
-        <div class="number text-2xl sm:text-xl text-second-text-color font-semibold">12</div>
+        <div class="number text-2xl sm:text-xl text-second-text-color font-semibold">14</div>
         <div class="label text-third-text-color text-sm">分类</div>
     </a>
     <a class="item tag-count-item flex flex-col justify-center items-center w-20" href="/archives">
@@ -621,8 +621,8 @@
     
         <span class="article-date article-meta-item">
             <i class="fa-regular fa-wrench"></i>&nbsp;
-            <span class="desktop">2026-12-15 12:13:36</span>
-            <span class="mobile">2026-12-15 12:13:36</span>
+            <span class="desktop">2026-12-26 17:11:37</span>
+            <span class="mobile">2026-12-26 17:11:37</span>
             <span class="hover-info">更新</span>
         </span>
     
@@ -707,7 +707,7 @@
 			<h2 id="解题"><a href="#解题" class="headerlink" title="解题"></a>解题</h2><h3 id="nc"><a href="#nc" class="headerlink" title="nc"></a>nc</h3><div class="code-container" data-rel="Shell"><figure class="iseeu highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">demise@WIN-4KV154TE1Q3 [~] ➜  nc pwn.challenge.ctf.show 28169                                                [13:12:32]</span><br><span class="line">ctfshow&#123;e2bd64af-cba1-4da8-8e13-a509d7f14f9c&#125;</span><br></pre></td></tr></table></figure></div>
 
 <p>得到flag：<code>ctfshow{e2bd64af-cba1-4da8-8e13-a509d7f14f9c}</code></p>
-<h3 id="Python"><a href="#Python" class="headerlink" title="Python"></a>Python</h3><div class="code-container" data-rel="Python"><figure class="iseeu highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> pwn <span class="keyword">import</span> *</span><br><span class="line"></span><br><span class="line">r = remote(<span class="string">&quot;pwn.challenge.ctf.show&quot;</span>, <span class="number">28169</span>)</span><br><span class="line"></span><br><span class="line"><span class="built_in">print</span>(r.recvline().decode())</span><br></pre></td></tr></table></figure></div>
+<h3 id="Python"><a href="#Python" class="headerlink" title="Python"></a>Python</h3><div class="code-container" data-rel="Python"><figure class="iseeu highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> pwn <span class="keyword">import</span> *</span><br><span class="line"></span><br><span class="line">r = remote(<span class="string">&quot;pwn.challenge.ctf.show&quot;</span>, <span class="number">28169</span>)</span><br><span class="line"></span><br><span class="line"><span class="built_in">print</span>(r.<span class="title function_ invoke__">recvline</span>().<span class="title function_ invoke__">decode</span>())</span><br></pre></td></tr></table></figure></div>
 
 		</div>
 
@@ -722,7 +722,7 @@
         
             <li>
                 <strong>更新于
-                    :</strong> 2026-12-15 12:13:36
+                    :</strong> 2026-12-26 17:11:37
             </li>
         
         <li>
