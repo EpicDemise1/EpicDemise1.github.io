@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="keywords" content="Hexo Theme Redefine">
+    
+    
+    <meta name="author" content="Demise">
+    
+    <!-- Completely eliminate flash of wrong theme -->
+    <script>
+        (function() {
+            const THEME_KEY = "REDEFINE-THEME-STATUS";
+            const DARK = "dark", LIGHT = "light";
+            
+            // Get preferred theme
+            function getTheme() {
+                try {
+                    const saved = localStorage.getItem(THEME_KEY);
+                    if (saved) {
+                        const { isDark } = JSON.parse(saved);
+                        return isDark ? DARK : LIGHT;
+                    }
+                } catch (e) {}
+                
+                return matchMedia("(prefers-color-scheme: dark)").matches ? DARK : LIGHT;
+            }
+            
+            // Apply theme to document
+            function applyTheme(theme) {
+                const isDark = theme === DARK;
+                const root = document.documentElement;
+                
+                // Set classes for compatibility
+                root.classList.add(theme);
+                root.classList.remove(isDark ? LIGHT : DARK);
+                root.style.colorScheme = theme;
+            }
+            
+            // Initial application
+            const theme = getTheme();
+            applyTheme(theme);
+            
+            // Listen for system preference changes
+            matchMedia("(prefers-color-scheme: dark)").addEventListener("change", ({ matches }) => {
+                // Only update if using system preference (no localStorage entry)
+                if (!localStorage.getItem(THEME_KEY)) {
+                    applyTheme(matches ? DARK : LIGHT);
+                }
+            });
+            
+            // Set body classes ASAP (before DOMContentLoaded)
+            (function() {
+                const addBodyClass = () => {
+                    const b = document.body;
+                    if (!b) return false;
+                    b.classList.add(theme + "-mode");
+                    return true;
+                };
+
+                // Try immediately
+                if (addBodyClass()) return;
+
+                // Observe until body exists
+                const mo = new MutationObserver(() => {
+                    if (addBodyClass()) mo.disconnect();
+                });
+                mo.observe(document.documentElement, { childList: true, subtree: true });
+            })();
+        })();
+    </script>
+    
+    <!-- preconnect -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    
+    <!--- Seo Part-->
+    
+    <link rel="canonical" href="https://epicdemise1.github.io/2026/12/26/gitea部署教程-docker-compose/"/>
+    <meta name="robots" content="index,follow">
+    <meta name="googlebot" content="index,follow">
+    <meta name="revisit-after" content="1 days">
+    
+    
+        
+        <meta name="description" content="Demise 的个人博客，分享 CTF、网络空间安全、Python、C、Go 编程学习笔记与刷题记录。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Gitea部署教程(Docker Compose)">
+<meta property="og:url" content="https://epicdemise1.github.io/2026/12/26/Gitea%E9%83%A8%E7%BD%B2%E6%95%99%E7%A8%8B-Docker-Compose/">
+<meta property="og:site_name" content="Demise の Blog">
+<meta property="og:description" content="Demise 的个人博客，分享 CTF、网络空间安全、Python、C、Go 编程学习笔记与刷题记录。">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://epicdemise1.github.io/images/redefine-og.webp">
+<meta property="article:published_time" content="2026-12-26T13:56:12.000Z">
+<meta property="article:modified_time" content="2026-12-26T13:56:12.008Z">
+<meta property="article:author" content="Demise">
+<meta property="article:tag" content="Docker">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://epicdemise1.github.io/images/redefine-og.webp">
+    
+    
+    <!--- Icon Part-->
+    <link rel="icon" type="image/png" href="/images/favicon.svg" sizes="192x192">
+    <link rel="apple-touch-icon" sizes="180x180" href="/images/favicon.svg">
+    <meta name="theme-color" content="#10B981">
+    <link rel="shortcut icon" href="/images/favicon.svg">
+    <!--- Page Info-->
+    
+    <title>
+        
+            Gitea部署教程(Docker Compose) | Demise の Blog
+        
+    </title>
+
+    
+<link rel="stylesheet" href="/fonts/Chillax/chillax.css">
+
+
+    <!--- Inject Part-->
+    
+        
+            
+    
+            
+    
+            
+                
+                    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+                
+    
+            
+                
+                    <script data-swup-reload-script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+                
+    
+            
+                
+                    <script data-swup-reload-script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body);"></script>
+                
+    
+            
+                
+                    <script data-swup-reload-script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/lib/core.min.js"></script>
+                
+    
+            
+                
+                    <script data-swup-reload-script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/lib/languages/x86asm.min.js"></script>
+                
+    
+            
+                
+                    <script data-swup-reload-script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/lib/languages/php.min.js"></script>
+                
+    
+            
+                
+                    <script data-swup-reload-script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/lib/languages/bash.min.js"></script>
+                
+    
+            
+                
+                    <script data-swup-reload-script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/lib/languages/lua.min.js"></script>
+                
+    
+            
+                
+                    <script data-swup-reload-script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/lib/languages/rust.min.js"></script>
+                
+    
+            
+                
+                    <script data-swup-reload-script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/lib/languages/go.min.js"></script>
+                
+    
+            
+                
+                    <script data-swup-reload-script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/lib/languages/sql.min.js"></script>
+                
+    
+            
+                
+                    <script data-swup-reload-script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/lib/languages/yaml.min.js"></script>
+                
+    
+            
+                
+                    <script data-swup-reload-script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/lib/languages/toml.min.js"></script>
+                
+    
+            
+                
+                    <script data-swup-reload-script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/lib/languages/dockerfile.min.js"></script>
+                
+    
+            
+                
+                    <script data-swup-reload-script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/lib/languages/nginx.min.js"></script>
+                
+    
+            
+                
+                    <script data-swup-reload-script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/lib/languages/diff.min.js"></script>
+                
+    
+            
+                
+                    <script data-swup-reload-script>document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('pre code').forEach(el=>{if(!el.classList.contains('hljs'))hljs.highlightElement(el);})})</script>
+                
+    
+            
+                
+                    <style>.home-article-thumbnail{height:200px!important;}</style>
+                
+    
+
+    
+<link rel="stylesheet" href="/css/style.css">
+
+
+    
+        
+<link rel="stylesheet" href="/css/build/tailwind.css">
+
+    
+
+    
+<link rel="stylesheet" href="/fonts/GeistMono/geist-mono.css">
+
+    
+<link rel="stylesheet" href="/fonts/Geist/geist.css">
+
+    <!--- Font Part-->
+    
+    
+        <link href="" rel="stylesheet">
+    
+    
+    
+    
+    
+
+    <script id="hexo-configurations">
+    window.config = {"hostname":"epicdemise1.github.io","root":"/","language":"zh-CN","path":"search.json"};
+    window.theme = {"articles":{"style":{"font_size":"16px","line_height":1.5,"image_border_radius":"14px","image_alignment":"center","image_caption":false,"link_icon":true,"delete_mask":false,"title_alignment":"left","headings_top_spacing":{"h1":"3.2rem","h2":"2.4rem","h3":"1.9rem","h4":"1.6rem","h5":"1.4rem","h6":"1.3rem"}},"word_count":{"enable":true,"count":true,"min2read":true},"author_label":{"enable":true,"auto":false,"list":[]},"code_block":{"copy":true,"style":"mac","highlight_theme":{"light":"github","dark":"vs2015"},"font":{"enable":true,"family":"Fira Code, Consolas, Menlo, monospace","url":null}},"toc":{"enable":true,"max_depth":3,"number":false,"expand":true,"init_open":true},"copyright":{"enable":true,"default":"cc_by_nc_sa"},"lazyload":true,"pangu_js":true,"recommendation":{"enable":false,"title":"推荐阅读","limit":3,"mobile_limit":2,"placeholder":"/images/wallhaven-wqery6-light.webp","skip_dirs":[]}},"colors":{"primary":"#10B981","secondary":null,"default_mode":"light"},"global":{"fonts":{"chinese":{"enable":false,"family":null,"url":null},"english":{"enable":false,"family":null,"url":null},"title":{"enable":false,"family":null,"url":null}},"content_max_width":"1000px","sidebar_width":"210px","hover":{"shadow":true,"scale":false},"scroll_progress":{"bar":false,"percentage":true},"website_counter":{"url":"https://cn.vercount.one/js","enable":true,"site_pv":true,"site_uv":true,"post_pv":true},"single_page":true,"preloader":{"enable":false,"custom_message":null},"side_tools":{"gear_rotation":true,"auto_expand":false},"open_graph":{"enable":true,"image":"/images/redefine-og.webp","description":"Demise 的个人博客，分享 CTF、网络空间安全、Python、C、Go 编程学习笔记与刷题记录。"},"google_analytics":{"enable":false,"id":null}},"home_banner":{"enable":true,"style":"fixed","image":{"light":"/images/wallhaven-wqery6-light.webp","dark":"/images/wallhaven-wqery6-dark.webp"},"title":"Demise の Blog","subtitle":{"text":[],"hitokoto":{"enable":true,"show_author":false,"api":"https://v1.hitokoto.cn?c=a&c=b&c=c&c=j"},"typing_speed":100,"backing_speed":80,"starting_delay":500,"backing_delay":1500,"loop":true,"smart_backspace":true},"text_color":{"light":"#fff","dark":"#d1d1b6"},"text_style":{"title_size":"2.8rem","subtitle_size":"1.5rem","line_height":1.2},"custom_font":{"enable":false,"family":null,"url":null},"social_links":{"enable":true,"style":"default","links":[{"icon":"fa-brands fa-github","url":"https://github.com/EpicDemise1"},{"icon":"fa-solid fa-at","url":"2086554768@qq.com"},{"icon":"/images/custom-icon.svg","url":null},{"icon":"fa-brands fa-telegram","url":null},{"icon":"/images/custom-icon.svg","url":null}],"qrs":null}},"plugins":{"feed":{"enable":true},"aplayer":{"enable":false,"type":"fixed","audios":[{"name":null,"artist":null,"url":null,"cover":null,"lrc":null}]},"mermaid":{"enable":false,"version":"11.4.1","theme":{"light":"default","dark":"dark"}}},"version":"2.9.0","navbar":{"auto_hide":false,"color":{"left":"#f78736","right":"#367df7","transparency":35},"width":{"home":"1200px","pages":"1000px"},"links":{"Home":{"path":"/","icon":"fa-regular fa-house"},"Archives":{"path":"/archives/","icon":"fa-solid fa-archive"},"Tags":{"path":"/tags/","icon":"fa-solid fa-tags"},"Categories":{"path":"/categories/","icon":"fa-solid fa-folder"},"Friends":{"path":"/links/","icon":"fa-solid fa-link"},"About":{"path":"/about/","icon":"fa-solid fa-user"}},"search":{"enable":true,"preload":true}},"page_templates":{"friends_column":2,"tags_style":"cloud","masonry":{"batch_size":12,"initial_batch_size":24}},"home":{"sidebar":{"enable":true,"position":"left","first_item":"menu","announcement":"欢迎来到我的博客，这里记录大学期间 CTF、网络安全与编程学习笔记。","show_on_mobile":true,"links":null},"article_date_format":"auto","excerpt_length":200,"categories":{"enable":true,"limit":3},"tags":{"enable":true,"limit":3}},"footer":{"runtime":true,"icon":"<i class=\"fa-solid fa-heart fa-beat\" style=\"--fa-animation-duration: 0.5s; color: #f54545\"></i>","start":"2026/12/01 00:00:00","statistics":true,"customize":"专注网络安全、CTF 与编程学习 | 道阻且长，行则将至","icp":{"enable":false,"number":null,"url":null}},"footerStart":"2026/12/01 00:00:00","mermaid":{"style":{"light":"default","dark":"dark"}}};
+    window.lang_ago = {"second":"%s 秒前","minute":"%s 分钟前","hour":"%s 小时前","day":"%s 天前","week":"%s 周前","month":"%s 个月前","year":"%s 年前"};
+    window.i18n = {"search":"站内搜索您需要的内容...","toc":"目录","prev":"上一页","next":"下一页","prev_posts":"上一篇","next_posts":"下一篇","page":"第 %d 页","recent_posts":"最新文章","share":"分享","powered_by":"由 %s 驱动","theme":"主题","rss_feed":"RSS Feed","category":"分类","categories":"分类","tag":"标签","tags":"标签","post":"文章","posts":"文章","tagcloud":"标签云","comment":"评论","comments":"评论","top":"置顶","sticky":"置顶","go-back-home":"回到首页","masonry_loading":"照片加载中...","image_viewer":"图片查看器","close":"关闭","exif":{"title":"EXIF","cards":{"camera":"相机","lens":"镜头","exposure":"曝光","other":"其他"},"fields":{"make":"品牌","model":"机型","date_taken":"拍摄时间","lens_model":"镜头","focal_length":"焦距","focus_mode":"对焦模式","shutter":"快门","aperture":"光圈","iso":"感光度","exposure_program":"曝光程序","exposure_compensation":"曝光补偿","metering_mode":"测光模式","flash":"闪光灯","white_balance":"白平衡","latitude":"纬度","longitude":"经度","altitude":"海拔"},"status":{"loading":"加载中...","no_exif":"无 EXIF 信息","library_missing":"EXIF 库未加载","image_source_missing":"图片地址不可用","unavailable":"EXIF 不可用（可能被 CORS 阻止或缺少元数据）","flag_unavailable":"EXIF 不可用"}},"home":"首页","archive":"归档","archives":"归档","about":"关于","links":"链接","link":"链接","friends":"友情链接","friend":"友情链接","timeline":"时间轴","shuoshuo":"说说","bookmarks":"书签","site_uv":"访问人数","site_pv":"总访问量","read_more":"阅读全文","wordcount":"字","min2read":"分钟","changelog":"更新日志","status":"状态","runtime":"博客已运行","days":"天","hours":"小时","minutes":"分钟","seconds":"秒","optimized_by":"并由 Evan 进行优化","rights":"版权所有","site_posts":"共撰写了 %s 篇文章","site_wordcount":"共 %s 字","copyright":{"title":"标题","author":"作者","link":"链接","create_time":"创建于","update_time":"更新于","license_title":"版权声明","license_content":"本文章采用 %s 进行许可。","all_rights_reserved":"版权所有 &#169 %s，禁止转载。","public_domain":"本文为公有领域作品，可自由转载、引用。"},"ago":{"second":"%s 秒前","minute":"%s 分钟前","hour":"%s 小时前","day":"%s 天前","week":"%s 周前","month":"%s 个月前","year":"%s 年前"},"create_time":"创建","update_time":"更新","expired":"这篇文章最后更新于 %s 天前，内容可能已经过时。"};
+    window.data = {"masonry":false};
+  </script>
+    
+    <!--- Fontawesome Part-->
+    
+<link rel="stylesheet" href="/fontawesome/fontawesome.min.css">
+
+    
+<link rel="stylesheet" href="/fontawesome/brands.min.css">
+
+    
+<link rel="stylesheet" href="/fontawesome/solid.min.css">
+
+    
+<link rel="stylesheet" href="/fontawesome/regular.min.css">
+
+    
+    
+    
+    
+<link rel="alternate" href="/atom.xml" title="Demise の Blog" type="application/atom+xml">
+</head>
+
+
+<body>
+	<div class="progress-bar-container">
+	
+
+	
+	<span class="pjax-progress-bar"></span>
+	<!--        <span class="swup-progress-icon">-->
+	<!--            <i class="fa-solid fa-circle-notch fa-spin"></i>-->
+	<!--        </span>-->
+	
+</div>
+
+<main class="page-container" id="swup">
+
+	
+
+	<div class="main-content-container flex flex-col justify-between min-h-dvh">
+		<div class="main-content-header">
+			<header class="navbar-container px-6 md:px-12">
+    <div class="navbar-content transition-navbar ">
+        <div class="left">
+            
+            <a class="logo-title" href="/">
+                
+                Demise の Blog
+                
+            </a>
+        </div>
+
+        <div class="right">
+            <!-- PC -->
+            <div class="desktop">
+                <ul class="navbar-list">
+                    
+                        
+                            
+
+                            <li class="navbar-item">
+                                <!-- Menu -->
+                                <a class=""
+                                   href="/"
+                                        >
+                                    <i class="fa-regular fa-house fa-fw"></i>
+                                    首页
+                                    
+                                </a>
+
+                                <!-- Submenu -->
+                                
+                            </li>
+                    
+                        
+                            
+
+                            <li class="navbar-item">
+                                <!-- Menu -->
+                                <a class=""
+                                   href="/archives/"
+                                        >
+                                    <i class="fa-solid fa-archive fa-fw"></i>
+                                    归档
+                                    
+                                </a>
+
+                                <!-- Submenu -->
+                                
+                            </li>
+                    
+                        
+                            
+
+                            <li class="navbar-item">
+                                <!-- Menu -->
+                                <a class=""
+                                   href="/tags/"
+                                        >
+                                    <i class="fa-solid fa-tags fa-fw"></i>
+                                    标签
+                                    
+                                </a>
+
+                                <!-- Submenu -->
+                                
+                            </li>
+                    
+                        
+                            
+
+                            <li class="navbar-item">
+                                <!-- Menu -->
+                                <a class=""
+                                   href="/categories/"
+                                        >
+                                    <i class="fa-solid fa-folder fa-fw"></i>
+                                    分类
+                                    
+                                </a>
+
+                                <!-- Submenu -->
+                                
+                            </li>
+                    
+                        
+                            
+
+                            <li class="navbar-item">
+                                <!-- Menu -->
+                                <a class=""
+                                   href="/links/"
+                                        >
+                                    <i class="fa-solid fa-link fa-fw"></i>
+                                    友情链接
+                                    
+                                </a>
+
+                                <!-- Submenu -->
+                                
+                            </li>
+                    
+                        
+                            
+
+                            <li class="navbar-item">
+                                <!-- Menu -->
+                                <a class=""
+                                   href="/about/"
+                                        >
+                                    <i class="fa-solid fa-user fa-fw"></i>
+                                    关于
+                                    
+                                </a>
+
+                                <!-- Submenu -->
+                                
+                            </li>
+                    
+                    
+                        <li class="navbar-item search search-popup-trigger">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                        </li>
+                    
+                </ul>
+            </div>
+            <!-- Mobile -->
+            <div class="mobile">
+                
+                    <div class="icon-item search search-popup-trigger"><i class="fa-solid fa-magnifying-glass"></i>
+                    </div>
+                
+                <div class="icon-item navbar-bar">
+                    <div class="navbar-bar-middle"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mobile sheet -->
+    <div class="navbar-drawer h-dvh w-full absolute top-0 left-0 bg-background-color flex flex-col justify-between">
+        <ul class="drawer-navbar-list flex flex-col px-4 justify-center items-start">
+            
+                
+                    
+
+                    <li class="drawer-navbar-item text-base my-1.5 flex flex-col w-full">
+                        
+                        <a class="py-1.5 px-2 flex flex-row items-center justify-between gap-1 hover:!text-primary active:!text-primary text-2xl font-semibold group border-b border-border-color hover:border-primary w-full "
+                           href="/"
+                        >
+                            <span>
+                                首页
+                            </span>
+                            
+                                <i class="fa-regular fa-house fa-sm fa-fw"></i>
+                            
+                        </a>
+                        
+
+                        
+                    </li>
+            
+                
+                    
+
+                    <li class="drawer-navbar-item text-base my-1.5 flex flex-col w-full">
+                        
+                        <a class="py-1.5 px-2 flex flex-row items-center justify-between gap-1 hover:!text-primary active:!text-primary text-2xl font-semibold group border-b border-border-color hover:border-primary w-full "
+                           href="/archives/"
+                        >
+                            <span>
+                                归档
+                            </span>
+                            
+                                <i class="fa-solid fa-archive fa-sm fa-fw"></i>
+                            
+                        </a>
+                        
+
+                        
+                    </li>
+            
+                
+                    
+
+                    <li class="drawer-navbar-item text-base my-1.5 flex flex-col w-full">
+                        
+                        <a class="py-1.5 px-2 flex flex-row items-center justify-between gap-1 hover:!text-primary active:!text-primary text-2xl font-semibold group border-b border-border-color hover:border-primary w-full "
+                           href="/tags/"
+                        >
+                            <span>
+                                标签
+                            </span>
+                            
+                                <i class="fa-solid fa-tags fa-sm fa-fw"></i>
+                            
+                        </a>
+                        
+
+                        
+                    </li>
+            
+                
+                    
+
+                    <li class="drawer-navbar-item text-base my-1.5 flex flex-col w-full">
+                        
+                        <a class="py-1.5 px-2 flex flex-row items-center justify-between gap-1 hover:!text-primary active:!text-primary text-2xl font-semibold group border-b border-border-color hover:border-primary w-full "
+                           href="/categories/"
+                        >
+                            <span>
+                                分类
+                            </span>
+                            
+                                <i class="fa-solid fa-folder fa-sm fa-fw"></i>
+                            
+                        </a>
+                        
+
+                        
+                    </li>
+            
+                
+                    
+
+                    <li class="drawer-navbar-item text-base my-1.5 flex flex-col w-full">
+                        
+                        <a class="py-1.5 px-2 flex flex-row items-center justify-between gap-1 hover:!text-primary active:!text-primary text-2xl font-semibold group border-b border-border-color hover:border-primary w-full "
+                           href="/links/"
+                        >
+                            <span>
+                                友情链接
+                            </span>
+                            
+                                <i class="fa-solid fa-link fa-sm fa-fw"></i>
+                            
+                        </a>
+                        
+
+                        
+                    </li>
+            
+                
+                    
+
+                    <li class="drawer-navbar-item text-base my-1.5 flex flex-col w-full">
+                        
+                        <a class="py-1.5 px-2 flex flex-row items-center justify-between gap-1 hover:!text-primary active:!text-primary text-2xl font-semibold group border-b border-border-color hover:border-primary w-full "
+                           href="/about/"
+                        >
+                            <span>
+                                关于
+                            </span>
+                            
+                                <i class="fa-solid fa-user fa-sm fa-fw"></i>
+                            
+                        </a>
+                        
+
+                        
+                    </li>
+            
+
+            
+            
+        </ul>
+
+        <div class="statistics flex justify-around my-2.5">
+    <a class="item tag-count-item flex flex-col justify-center items-center w-20" href="/tags">
+        <div class="number text-2xl sm:text-xl text-second-text-color font-semibold">6</div>
+        <div class="label text-third-text-color text-sm">标签</div>
+    </a>
+    <a class="item tag-count-item flex flex-col justify-center items-center w-20" href="/categories">
+        <div class="number text-2xl sm:text-xl text-second-text-color font-semibold">14</div>
+        <div class="label text-third-text-color text-sm">分类</div>
+    </a>
+    <a class="item tag-count-item flex flex-col justify-center items-center w-20" href="/archives">
+        <div class="number text-2xl sm:text-xl text-second-text-color font-semibold">13</div>
+        <div class="label text-third-text-color text-sm">文章</div>
+    </a>
+</div>
+    </div>
+
+    <div class="window-mask"></div>
+
+</header>
+
+
+		</div>
+
+		<div class="main-content-body transition-fade-up">
+			
+
+			<div class="main-content">
+				<div class="post-page-container flex relative justify-between box-border w-full h-full">
+	<div class="article-content-container">
+
+		<div class="article-title relative w-full">
+			
+			
+			
+			<img src="/images/covers/3.webp" alt="Gitea部署教程(Docker Compose)" class="w-full h-60 sm:h-72 md:h-80 object-cover sm:rounded-t-large dark:brightness-75" />
+			
+			<div class="w-full flex items-center absolute bottom-0 justify-start">
+				<h1 class="article-title-cover text-center mx-6 my-6 text-second-text-color bg-background-color-transparent px-4 py-3 text-3xl sm:text-4xl md:text-5xl font-semibold backdrop-blur-lg rounded-xl border border-border-color ">Gitea部署教程(Docker Compose)</h1>
+			</div>
+			
+		</div>
+
+		
+		<div class="article-header flex flex-row gap-2 items-center px-2 sm:px-6 md:px-8">
+			<div class="avatar w-[46px] h-[46px] shrink-0 rounded-medium border border-border-color p-px">
+				<img src="/images/avatar.webp">
+			</div>
+			<div class="info flex flex-col justify-between">
+				<div class="author flex items-center">
+					<span class="name text-default-text-color text-lg font-semibold">Demise</span>
+					
+					<span class="author-label ml-1.5 text-xs px-2 py-0.5 rounded-small text-third-text-color border border-shadow-color-1">Lv2</span>
+					
+				</div>
+				<div class="meta-info">
+					<div class="article-meta-info">
+    <span class="article-date article-meta-item">
+        <i class="fa-regular fa-pen-fancy"></i>&nbsp;
+        <span class="desktop">2026-12-26 21:56:12</span>
+        <span class="mobile">2026-12-26 21:56:12</span>
+        <span class="hover-info">创建</span>
+    </span>
+    
+        <span class="article-date article-meta-item">
+            <i class="fa-regular fa-wrench"></i>&nbsp;
+            <span class="desktop">2026-12-26 21:56:12</span>
+            <span class="mobile">2026-12-26 21:56:12</span>
+            <span class="hover-info">更新</span>
+        </span>
+    
+
+    
+        <span class="article-categories article-meta-item">
+            <i class="fa-regular fa-folders"></i>&nbsp;
+            <ul>
+                
+                
+                    
+                        
+                        <li>
+                            <a href="/categories/%E5%AE%B9%E5%99%A8/">容器</a>&nbsp;
+                        </li>
+                    
+                    
+                
+                    
+                        
+                            <li>></li>
+                        
+                        <li>
+                            <a href="/categories/%E5%AE%B9%E5%99%A8/Docker/">Docker</a>&nbsp;
+                        </li>
+                    
+                    
+                
+            </ul>
+        </span>
+    
+    
+        <span class="article-tags article-meta-item">
+            <i class="fa-regular fa-tags"></i>&nbsp;
+            <ul>
+                
+                    <li>
+                        <a href="/tags/Docker/">Docker</a>&nbsp;
+                    </li>
+                
+            </ul>
+        </span>
+    
+
+    
+    
+        <span class="article-wordcount article-meta-item">
+            <i class="fa-regular fa-typewriter"></i>&nbsp;<span>4k 字</span>
+        </span>
+    
+    
+        <span class="article-min2read article-meta-item">
+            <i class="fa-regular fa-clock"></i>&nbsp;<span>24 分钟</span>
+        </span>
+    
+    
+        <span class="article-pv article-meta-item">
+            <i class="fa-regular fa-eye"></i>&nbsp;<span id="busuanzi_value_page_pv"></span>
+        </span>
+    
+</div>
+
+				</div>
+			</div>
+		</div>
+		
+
+		
+
+
+		<div class="article-content markdown-body px-2 sm:px-6 md:px-8 pb-8">
+			<h2 id="Docker-Compose"><a href="#Docker-Compose" class="headerlink" title="Docker Compose"></a>Docker Compose</h2><p>docker-compose.yml:</p>
+<div class="code-container" data-rel="Yaml"><figure class="iseeu highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">services:</span></span><br><span class="line">  <span class="comment"># Gitea服务（自建Git服务器）</span></span><br><span class="line">  <span class="attr">gitea:</span></span><br><span class="line">    <span class="attr">image:</span> <span class="string">gitea/gitea:latest</span></span><br><span class="line">    <span class="attr">container_name:</span> <span class="string">gitea</span></span><br><span class="line">    <span class="attr">restart:</span> <span class="string">unless-stopped</span></span><br><span class="line">    <span class="attr">environment:</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">USER_UID=1000</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">USER_GID=1000</span></span><br><span class="line">    <span class="attr">ports:</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">&quot;300:3000&quot;</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">&quot;222:22&quot;</span></span><br><span class="line">    <span class="attr">volumes:</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">./gitea-data:/data</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">/etc/localtime:/etc/localtime:ro</span></span><br><span class="line">    <span class="attr">healthcheck:</span></span><br><span class="line">      <span class="attr">test:</span> [<span class="string">&quot;CMD&quot;</span>, <span class="string">&quot;curl&quot;</span>, <span class="string">&quot;-f&quot;</span>, <span class="string">&quot;http://localhost:3000/&quot;</span>]</span><br><span class="line">      <span class="attr">interval:</span> <span class="string">30s</span></span><br><span class="line">      <span class="attr">timeout:</span> <span class="string">10s</span></span><br><span class="line">      <span class="attr">retries:</span> <span class="number">3</span></span><br><span class="line">    <span class="attr">logging:</span></span><br><span class="line">      <span class="attr">driver:</span> <span class="string">&quot;json-file&quot;</span></span><br><span class="line">      <span class="attr">options:</span></span><br><span class="line">        <span class="attr">max-size:</span> <span class="string">&quot;10m&quot;</span></span><br><span class="line">        <span class="attr">max-file:</span> <span class="string">&quot;3&quot;</span></span><br><span class="line">    <span class="attr">networks:</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">net</span></span><br><span class="line">  <span class="comment"># Gitea Actions Runner</span></span><br><span class="line">  <span class="attr">runner:</span></span><br><span class="line">    <span class="attr">image:</span> <span class="string">gitea/runner:6</span></span><br><span class="line">    <span class="attr">container_name:</span> <span class="string">gitea-runner</span></span><br><span class="line">    <span class="attr">restart:</span> <span class="string">unless-stopped</span></span><br><span class="line">    <span class="attr">depends_on:</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">gitea</span></span><br><span class="line">    <span class="attr">environment:</span></span><br><span class="line">      <span class="comment"># 配置文件</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">CONFIG_FILE=/config.yaml</span></span><br><span class="line">      <span class="comment"># 容器内部访问 gitea，用服务名 gitea:3000</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">GITEA_INSTANCE_URL=http://gitea:3000</span></span><br><span class="line">      <span class="comment"># 后面在网页拿到 token 填在这里，或者交互式注册</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">GITEA_RUNNER_REGISTRATION_TOKEN=</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">GITEA_RUNNER_NAME=local-runner</span></span><br><span class="line">      <span class="comment"># 使用Docker新的容器进行编译</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">GITEA_RUNNER_LABELS=ubuntu-latest:docker://docker.gitea.com/runner-images:ubuntu-latest</span></span><br><span class="line">    <span class="attr">volumes:</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">./runner-data:/data</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">./config.yaml:/config.yaml</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">/var/run/docker.sock:/var/run/docker.sock</span></span><br><span class="line">    <span class="attr">networks:</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">net</span></span><br><span class="line"></span><br><span class="line"><span class="attr">networks:</span></span><br><span class="line">  <span class="attr">net:</span></span><br></pre></td></tr></table></figure></div>
+
+<h2 id="config-yml配置"><a href="#config-yml配置" class="headerlink" title="config.yml配置"></a><code>config.yml</code>配置</h2><div class="code-container" data-rel="Bash"><figure class="iseeu highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">docker run <span class="attr">--rm</span> <span class="attr">--entrypoint</span> <span class="string">&quot;&quot;</span> gitea/runner:6 gitea-runner generate-config &gt; ./config.yaml <span class="comment"># 生成配置文件</span></span><br></pre></td></tr></table></figure></div>
+
+<p>config.yml:</p>
+<div class="code-container" data-rel="Yaml"><figure class="iseeu highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br><span class="line">80</span><br><span class="line">81</span><br><span class="line">82</span><br><span class="line">83</span><br><span class="line">84</span><br><span class="line">85</span><br><span class="line">86</span><br><span class="line">87</span><br><span class="line">88</span><br><span class="line">89</span><br><span class="line">90</span><br><span class="line">91</span><br><span class="line">92</span><br><span class="line">93</span><br><span class="line">94</span><br><span class="line">95</span><br><span class="line">96</span><br><span class="line">97</span><br><span class="line">98</span><br><span class="line">99</span><br><span class="line">100</span><br><span class="line">101</span><br><span class="line">102</span><br><span class="line">103</span><br><span class="line">104</span><br><span class="line">105</span><br><span class="line">106</span><br><span class="line">107</span><br><span class="line">108</span><br><span class="line">109</span><br><span class="line">110</span><br><span class="line">111</span><br><span class="line">112</span><br><span class="line">113</span><br><span class="line">114</span><br><span class="line">115</span><br><span class="line">116</span><br><span class="line">117</span><br><span class="line">118</span><br><span class="line">119</span><br><span class="line">120</span><br><span class="line">121</span><br><span class="line">122</span><br><span class="line">123</span><br><span class="line">124</span><br><span class="line">125</span><br><span class="line">126</span><br><span class="line">127</span><br><span class="line">128</span><br><span class="line">129</span><br><span class="line">130</span><br><span class="line">131</span><br><span class="line">132</span><br><span class="line">133</span><br><span class="line">134</span><br><span class="line">135</span><br><span class="line">136</span><br><span class="line">137</span><br><span class="line">138</span><br><span class="line">139</span><br><span class="line">140</span><br><span class="line">141</span><br><span class="line">142</span><br><span class="line">143</span><br><span class="line">144</span><br><span class="line">145</span><br><span class="line">146</span><br><span class="line">147</span><br><span class="line">148</span><br><span class="line">149</span><br><span class="line">150</span><br><span class="line">151</span><br><span class="line">152</span><br><span class="line">153</span><br><span class="line">154</span><br><span class="line">155</span><br><span class="line">156</span><br><span class="line">157</span><br><span class="line">158</span><br><span class="line">159</span><br><span class="line">160</span><br><span class="line">161</span><br><span class="line">162</span><br><span class="line">163</span><br><span class="line">164</span><br><span class="line">165</span><br><span class="line">166</span><br><span class="line">167</span><br><span class="line">168</span><br><span class="line">169</span><br><span class="line">170</span><br><span class="line">171</span><br><span class="line">172</span><br><span class="line">173</span><br><span class="line">174</span><br><span class="line">175</span><br><span class="line">176</span><br><span class="line">177</span><br><span class="line">178</span><br><span class="line">179</span><br><span class="line">180</span><br><span class="line">181</span><br><span class="line">182</span><br><span class="line">183</span><br><span class="line">184</span><br><span class="line">185</span><br><span class="line">186</span><br><span class="line">187</span><br><span class="line">188</span><br><span class="line">189</span><br><span class="line">190</span><br><span class="line">191</span><br><span class="line">192</span><br><span class="line">193</span><br><span class="line">194</span><br><span class="line">195</span><br><span class="line">196</span><br><span class="line">197</span><br><span class="line">198</span><br><span class="line">199</span><br><span class="line">200</span><br><span class="line">201</span><br><span class="line">202</span><br><span class="line">203</span><br><span class="line">204</span><br><span class="line">205</span><br><span class="line">206</span><br><span class="line">207</span><br><span class="line">208</span><br><span class="line">209</span><br><span class="line">210</span><br><span class="line">211</span><br><span class="line">212</span><br><span class="line">213</span><br><span class="line">214</span><br><span class="line">215</span><br><span class="line">216</span><br><span class="line">217</span><br><span class="line">218</span><br><span class="line">219</span><br><span class="line">220</span><br><span class="line">221</span><br><span class="line">222</span><br><span class="line">223</span><br><span class="line">224</span><br><span class="line">225</span><br><span class="line">226</span><br><span class="line">227</span><br><span class="line">228</span><br><span class="line">229</span><br><span class="line">230</span><br><span class="line">231</span><br><span class="line">232</span><br><span class="line">233</span><br><span class="line">234</span><br><span class="line">235</span><br><span class="line">236</span><br><span class="line">237</span><br><span class="line">238</span><br><span class="line">239</span><br><span class="line">240</span><br><span class="line">241</span><br><span class="line">242</span><br><span class="line">243</span><br><span class="line">244</span><br><span class="line">245</span><br><span class="line">246</span><br><span class="line">247</span><br><span class="line">248</span><br><span class="line">249</span><br><span class="line">250</span><br><span class="line">251</span><br><span class="line">252</span><br><span class="line">253</span><br><span class="line">254</span><br><span class="line">255</span><br><span class="line">256</span><br><span class="line">257</span><br><span class="line">258</span><br><span class="line">259</span><br><span class="line">260</span><br><span class="line">261</span><br><span class="line">262</span><br><span class="line">263</span><br><span class="line">264</span><br><span class="line">265</span><br><span class="line">266</span><br><span class="line">267</span><br><span class="line">268</span><br><span class="line">269</span><br><span class="line">270</span><br><span class="line">271</span><br><span class="line">272</span><br><span class="line">273</span><br><span class="line">274</span><br><span class="line">275</span><br><span class="line">276</span><br><span class="line">277</span><br><span class="line">278</span><br><span class="line">279</span><br><span class="line">280</span><br><span class="line">281</span><br><span class="line">282</span><br><span class="line">283</span><br><span class="line">284</span><br><span class="line">285</span><br><span class="line">286</span><br><span class="line">287</span><br><span class="line">288</span><br><span class="line">289</span><br><span class="line">290</span><br><span class="line">291</span><br><span class="line">292</span><br><span class="line">293</span><br><span class="line">294</span><br><span class="line">295</span><br><span class="line">296</span><br><span class="line">297</span><br><span class="line">298</span><br><span class="line">299</span><br><span class="line">300</span><br><span class="line">301</span><br><span class="line">302</span><br><span class="line">303</span><br><span class="line">304</span><br><span class="line">305</span><br><span class="line">306</span><br><span class="line">307</span><br><span class="line">308</span><br><span class="line">309</span><br><span class="line">310</span><br><span class="line">311</span><br><span class="line">312</span><br><span class="line">313</span><br><span class="line">314</span><br><span class="line">315</span><br><span class="line">316</span><br><span class="line">317</span><br><span class="line">318</span><br><span class="line">319</span><br><span class="line">320</span><br><span class="line">321</span><br><span class="line">322</span><br><span class="line">323</span><br><span class="line">324</span><br><span class="line">325</span><br><span class="line">326</span><br><span class="line">327</span><br><span class="line">328</span><br><span class="line">329</span><br><span class="line">330</span><br><span class="line">331</span><br><span class="line">332</span><br><span class="line">333</span><br><span class="line">334</span><br><span class="line">335</span><br><span class="line">336</span><br><span class="line">337</span><br><span class="line">338</span><br><span class="line">339</span><br><span class="line">340</span><br><span class="line">341</span><br><span class="line">342</span><br><span class="line">343</span><br><span class="line">344</span><br><span class="line">345</span><br><span class="line">346</span><br><span class="line">347</span><br><span class="line">348</span><br><span class="line">349</span><br><span class="line">350</span><br><span class="line">351</span><br><span class="line">352</span><br><span class="line">353</span><br><span class="line">354</span><br><span class="line">355</span><br><span class="line">356</span><br><span class="line">357</span><br><span class="line">358</span><br><span class="line">359</span><br><span class="line">360</span><br><span class="line">361</span><br><span class="line">362</span><br><span class="line">363</span><br><span class="line">364</span><br><span class="line">365</span><br><span class="line">366</span><br><span class="line">367</span><br><span class="line">368</span><br><span class="line">369</span><br><span class="line">370</span><br><span class="line">371</span><br><span class="line">372</span><br><span class="line">373</span><br><span class="line">374</span><br><span class="line">375</span><br><span class="line">376</span><br><span class="line">377</span><br><span class="line">378</span><br><span class="line">379</span><br><span class="line">380</span><br><span class="line">381</span><br><span class="line">382</span><br><span class="line">383</span><br><span class="line">384</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># Every option with its default value, all commented out. Read this file, do not copy it.</span></span><br><span class="line"><span class="comment"># `./gitea-runner config init` writes a config file to copy the lines you change into.</span></span><br><span class="line"><span class="comment"># Values may read the runner&#x27;s environment as $&#123;NAME&#125;, an unset NAME fails the load. $$&#123;NAME&#125; is a literal $&#123;NAME&#125;.</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># Logging for the runner process itself (messages printed to stderr), plus the copy of</span></span><br><span class="line"><span class="comment"># each task&#x27;s log kept under log.job. Neither controls how workflow step output is streamed</span></span><br><span class="line"><span class="comment"># to the Gitea UI; tune that with runner.log_report_* below.</span></span><br><span class="line"><span class="attr">log:</span></span><br><span class="line">  <span class="comment"># Severity: trace, debug, info, warn, error. fatal and panic are accepted and mean error.</span></span><br><span class="line">  <span class="comment"># trace and debug turn on caller/file:line in log lines. Default if omitted: info.</span></span><br><span class="line">  <span class="comment">#level: info</span></span><br><span class="line">  <span class="comment"># Write a copy of each task&#x27;s log to dir as &lt;start time&gt;-task-&lt;id&gt;.log, so a job&#x27;s output</span></span><br><span class="line">  <span class="comment"># survives a failure to send it to Gitea. A path turns them on, empty turns them off.</span></span><br><span class="line">  <span class="comment"># retention is how long a log is kept (0s keeps all), max_size caps one log (0 is no limit).</span></span><br><span class="line">  <span class="comment">#job:</span></span><br><span class="line">  <span class="comment">#  dir: &quot;&quot;</span></span><br><span class="line">  <span class="comment">#  retention: 168h</span></span><br><span class="line">  <span class="comment">#  max_size: 1GB</span></span><br><span class="line"></span><br><span class="line"><span class="attr">runner:</span></span><br><span class="line">  <span class="comment"># Where to store the registration result.</span></span><br><span class="line">  <span class="comment">#file: .runner</span></span><br><span class="line">  <span class="comment"># Execute how many tasks concurrently at the same time.</span></span><br><span class="line">  <span class="comment"># With `container.network` empty, each concurrent docker job takes a subnet from the</span></span><br><span class="line">  <span class="comment"># daemon&#x27;s address pool, so a high capacity can exhaust it. See `default-address-pools`</span></span><br><span class="line">  <span class="comment"># in the docker daemon config.</span></span><br><span class="line">  <span class="comment">#capacity: 1</span></span><br><span class="line">  <span class="comment"># Extra environment variables to run jobs.</span></span><br><span class="line">  <span class="comment">#envs:</span></span><br><span class="line">  <span class="comment">#  A_TEST_ENV_NAME_1: a_test_env_value_1</span></span><br><span class="line">  <span class="comment">#  A_TEST_ENV_NAME_2: a_test_env_value_2</span></span><br><span class="line">  <span class="comment"># Extra environment variables to run jobs from a file.</span></span><br><span class="line">  <span class="comment"># It will be ignored if it&#x27;s empty or the file doesn&#x27;t exist.</span></span><br><span class="line">  <span class="comment">#env_file: .env</span></span><br><span class="line">  <span class="comment"># The timeout for a job to be finished.</span></span><br><span class="line">  <span class="comment"># Please note that the Gitea instance also has a timeout (3h by default) for the job.</span></span><br><span class="line">  <span class="comment"># So the job could be stopped by the Gitea instance if its timeout is shorter than this.</span></span><br><span class="line">  <span class="comment">#timeout: 3h</span></span><br><span class="line">  <span class="comment"># The timeout for the runner to wait for running jobs to finish when shutting down.</span></span><br><span class="line">  <span class="comment"># Any running jobs that haven&#x27;t finished after this timeout will be cancelled.</span></span><br><span class="line">  <span class="comment">#shutdown_timeout: 0s</span></span><br><span class="line">  <span class="comment"># Whether skip verifying the TLS certificate of the Gitea instance.</span></span><br><span class="line">  <span class="comment">#insecure: false</span></span><br><span class="line">  <span class="comment"># PEM client certificate and key for a Gitea instance that requires mutual TLS.</span></span><br><span class="line">  <span class="comment">#client_cert_file: /etc/gitea-runner/client.crt</span></span><br><span class="line">  <span class="comment">#client_key_file: /etc/gitea-runner/client.key</span></span><br><span class="line">  <span class="comment"># PEM CA certificates of a Gitea instance with a private CA, trusted besides the system&#x27;s.</span></span><br><span class="line">  <span class="comment"># Runner-side git uses it instead of the system&#x27;s bundle for the instance.</span></span><br><span class="line">  <span class="comment"># Jobs get it at /var/run/act/ca.crt, or in their act directory on the host, with NODE_EXTRA_CA_CERTS</span></span><br><span class="line">  <span class="comment"># pointing there unless the job, or on Docker its image, sets it. Other tools in jobs, such as the</span></span><br><span class="line">  <span class="comment"># git that actions/checkout runs, need the CA in the image&#x27;s bundle, for example via container.volumes.</span></span><br><span class="line">  <span class="comment">#ca_file: /etc/gitea-runner/ca.crt</span></span><br><span class="line">  <span class="comment"># The timeout for fetching the job from the Gitea instance.</span></span><br><span class="line">  <span class="comment"># Values above the 60s RPC timeout are capped to it.</span></span><br><span class="line">  <span class="comment">#fetch_timeout: 5s</span></span><br><span class="line">  <span class="comment"># The interval for fetching the job from the Gitea instance.</span></span><br><span class="line">  <span class="comment">#fetch_interval: 2s</span></span><br><span class="line">  <span class="comment"># The maximum interval for fetching the job from the Gitea instance.</span></span><br><span class="line">  <span class="comment"># The runner uses exponential backoff when idle, increasing the interval up to this maximum.</span></span><br><span class="line">  <span class="comment"># Set to 0 or same as fetch_interval to disable backoff.</span></span><br><span class="line">  <span class="comment">#fetch_interval_max: 5s</span></span><br><span class="line">  <span class="comment"># While idle, remove stale bind-workdir task directories and orphaned host-mode</span></span><br><span class="line">  <span class="comment"># scratch directories (left behind when a host cleanup delete stalls) older than</span></span><br><span class="line">  <span class="comment"># this duration. Setting either workdir_cleanup_age or idle_cleanup_interval to 0</span></span><br><span class="line">  <span class="comment"># (or any non-positive value) disables stale-directory cleanup entirely, along with</span></span><br><span class="line">  <span class="comment"># the docker and Kubernetes cleanup below.</span></span><br><span class="line">  <span class="comment">#workdir_cleanup_age: 24h</span></span><br><span class="line">  <span class="comment"># Cadence for the idle cleanup pass. Besides the directories above, on runners that use</span></span><br><span class="line">  <span class="comment"># docker it removes the per-job networks and volumes of jobs this runner did not live to</span></span><br><span class="line">  <span class="comment"># tear down once unused and 10 minutes old, which would otherwise hold a subnet of the</span></span><br><span class="line">  <span class="comment"># daemon address pool and the job&#x27;s workspace contents until the host is rebuilt. On</span></span><br><span class="line">  <span class="comment"># runners with kubernetes labels it removes such jobs&#x27; pods and Secrets.</span></span><br><span class="line">  <span class="comment">#idle_cleanup_interval: 10m</span></span><br><span class="line">  <span class="comment"># The base interval for periodic log flush to the Gitea instance.</span></span><br><span class="line">  <span class="comment"># Logs may be sent earlier if the buffer reaches log_report_batch_size</span></span><br><span class="line">  <span class="comment"># or if log_report_max_latency expires after the first buffered row.</span></span><br><span class="line">  <span class="comment">#log_report_interval: 5s</span></span><br><span class="line">  <span class="comment"># The maximum time a log row can wait before being sent.</span></span><br><span class="line">  <span class="comment"># This ensures even a single log line appears on the frontend within this duration.</span></span><br><span class="line">  <span class="comment"># Must be less than log_report_interval to have any effect.</span></span><br><span class="line">  <span class="comment">#log_report_max_latency: 3s</span></span><br><span class="line">  <span class="comment"># Flush logs immediately when the buffer reaches this many rows.</span></span><br><span class="line">  <span class="comment"># This ensures bursty output (e.g., npm install) is delivered promptly.</span></span><br><span class="line">  <span class="comment">#log_report_batch_size: 100</span></span><br><span class="line">  <span class="comment"># The lowest severity of the runner&#x27;s own messages (not step output) that are sent to the</span></span><br><span class="line">  <span class="comment"># job log between steps: trace, debug, info, warn, error. Default if omitted: follow log.level.</span></span><br><span class="line">  <span class="comment">#log_report_level: info</span></span><br><span class="line">  <span class="comment"># The interval for reporting task state (step status, timing) to the Gitea instance.</span></span><br><span class="line">  <span class="comment"># State is also reported on step transitions (start/stop) and after each log flush.</span></span><br><span class="line">  <span class="comment">#state_report_interval: 5s</span></span><br><span class="line">  <span class="comment"># Per-attempt deadline for flushing the final logs and task state when a job</span></span><br><span class="line">  <span class="comment"># finishes, on a detached context so a server cancel can&#x27;t block the acknowledgement.</span></span><br><span class="line">  <span class="comment">#report_close_timeout: 10s</span></span><br><span class="line">  <span class="comment"># The github_mirror of a runner is used to specify the mirror address of the github that pulls the action repository.</span></span><br><span class="line">  <span class="comment"># It works when something like `uses: actions/checkout@v4` is used and DEFAULT_ACTIONS_URL is set to github,</span></span><br><span class="line">  <span class="comment"># and github_mirror is not empty. In this case,</span></span><br><span class="line">  <span class="comment"># it replaces https://github.com with the value here, which is useful for some special network environments.</span></span><br><span class="line">  <span class="comment">#github_mirror: &#x27;&#x27;</span></span><br><span class="line">  <span class="comment"># Replaces the `uses` of steps whose regex matches it in full, with capture groups as $&#123;1&#125;, $&#123;2&#125; and so on.</span></span><br><span class="line">  <span class="comment"># Entries apply in order, each to the result of the previous one.</span></span><br><span class="line">  <span class="comment">#action_replacements:</span></span><br><span class="line">  <span class="comment">#  - regex: &#x27;builtin:checkout&#x27;</span></span><br><span class="line">  <span class="comment">#    replacement: actions/checkout@v6</span></span><br><span class="line">  <span class="comment">#  - regex: &#x27;actions/checkout@.*&#x27;</span></span><br><span class="line">  <span class="comment">#    replacement: actions/checkout@v6</span></span><br><span class="line">  <span class="comment">#  - regex: &#x27;actions/setup-node@(.+)&#x27;</span></span><br><span class="line">  <span class="comment">#    replacement: self:actions/setup-node@$&#123;1&#125;</span></span><br><span class="line">  <span class="comment">#  - regex: &#x27;(?:https://github\.com/)?actions/(.+)&#x27;</span></span><br><span class="line">  <span class="comment">#    replacement: https://git.example.com/mirror/$&#123;1&#125;</span></span><br><span class="line">  <span class="comment"># Extra HTTP headers for runner API requests to Gitea, e.g. reverse proxy authentication.</span></span><br><span class="line">  <span class="comment"># Not used for action downloads, artifacts, job summaries or jobs. Runner headers take precedence.</span></span><br><span class="line">  <span class="comment"># Dropped on redirects to another hostname, or to HTTP if the instance URL uses HTTPS.</span></span><br><span class="line">  <span class="comment">#extra_headers:</span></span><br><span class="line">  <span class="comment">#  X-Proxy-Token: &#x27;example&#x27;</span></span><br><span class="line">  <span class="comment"># When true (the default), clone only the requested ref at depth 1 instead of every branch&#x27;s full history. Actions download as</span></span><br><span class="line">  <span class="comment"># archives, so this applies to reusable workflows and to actions whose host serves no archive of them.</span></span><br><span class="line">  <span class="comment"># Set to false to clone the full history.</span></span><br><span class="line">  <span class="comment">#action_shallow_clone: true</span></span><br><span class="line">  <span class="comment"># When true (the default), inject the ACT=true environment variable into jobs.</span></span><br><span class="line">  <span class="comment"># Set to false so workflows gated on `if: $&#123;&#123; !env.ACT &#125;&#125;` behave like they do on GitHub.</span></span><br><span class="line">  <span class="comment">#set_act_env: true</span></span><br><span class="line">  <span class="comment"># When true (the default), apply compatibility patches to the actions a job runs, so actions</span></span><br><span class="line">  <span class="comment"># written for GitHub work against this instance. Set to false to run them exactly as published,</span></span><br><span class="line">  <span class="comment"># at the price of the stock artifact actions refusing and the cache client keeping to v1.</span></span><br><span class="line">  <span class="comment">#patch_actions: true</span></span><br><span class="line">  <span class="comment"># Whether to download Node.js for JavaScript actions and hashFiles(). False uses the node on PATH.</span></span><br><span class="line">  <span class="comment">#node_download: true</span></span><br><span class="line">  <span class="comment"># The Node.js version that runs actions, downloaded and cached. &quot;pinned&quot; for the one pinned by the runner release,</span></span><br><span class="line">  <span class="comment"># &quot;latest&quot; for the newest release of the pinned major version, resolved at runtime, or an exact &quot;major.minor.patch&quot; version.</span></span><br><span class="line">  <span class="comment">#node_version: pinned</span></span><br><span class="line">  <span class="comment"># The labels of a runner are used to determine which jobs the runner can run, and how to run them.</span></span><br><span class="line">  <span class="comment"># Like: &quot;macos-arm64:host&quot; or &quot;ubuntu-latest:docker://docker.gitea.com/runner-images:ubuntu-latest&quot;</span></span><br><span class="line">  <span class="comment"># Find more images provided by Gitea at https://gitea.com/gitea/runner-images .</span></span><br><span class="line">  <span class="comment"># If it&#x27;s empty when registering, it will ask for inputting labels.</span></span><br><span class="line">  <span class="comment"># If it&#x27;s empty when execute `daemon`, will use labels in `.runner` file.</span></span><br><span class="line">  <span class="comment">#labels:</span></span><br><span class="line">  <span class="comment">#  - &quot;ubuntu-latest:docker://docker.gitea.com/runner-images:ubuntu-latest&quot;</span></span><br><span class="line">  <span class="comment">#  - &quot;ubuntu-26.04:docker://docker.gitea.com/runner-images:ubuntu-26.04&quot;</span></span><br><span class="line">  <span class="comment">#  - &quot;ubuntu-24.04:docker://docker.gitea.com/runner-images:ubuntu-24.04&quot;</span></span><br><span class="line">  <span class="comment">#  - &quot;ubuntu-22.04:docker://docker.gitea.com/runner-images:ubuntu-22.04&quot;</span></span><br><span class="line">  <span class="comment"># Allocate a pseudo-TTY for each step&#x27;s process. Applies to both host and docker backends.</span></span><br><span class="line">  <span class="comment"># Default false matches GitHub actions/runner. Enable only for jobs that need an interactive</span></span><br><span class="line">  <span class="comment"># terminal; tools like `docker build` emit redrawing progress frames into the captured log</span></span><br><span class="line">  <span class="comment"># when a TTY is present.</span></span><br><span class="line">  <span class="comment">#allocate_pty: false</span></span><br><span class="line">  <span class="comment"># Image for a job whose runs-on matches none of the labels above, see the Labels section of the README for where it runs.</span></span><br><span class="line">  <span class="comment">#default_image: &quot;docker.gitea.com/runner-images:ubuntu-latest&quot;</span></span><br><span class="line">  <span class="comment"># What to mount at RUNNER_TOOL_CACHE (/opt/hostedtoolcache), where setup actions install tools:</span></span><br><span class="line">  <span class="comment">#   none:   nothing. A docker job sees what its image ships there, a host job an empty dir, and</span></span><br><span class="line">  <span class="comment">#           either way what it installs is gone when the job ends.</span></span><br><span class="line">  <span class="comment">#   shared: one tool cache per capacity slot, reused by later jobs. It hides the tools later job</span></span><br><span class="line">  <span class="comment">#           images ship, so use images without them.</span></span><br><span class="line">  <span class="comment">#tool_cache_mode: none</span></span><br><span class="line">  <span class="comment"># Optional executable on the host, run once after each task&#x27;s built-in cleanup</span></span><br><span class="line">  <span class="comment"># (post-steps, container teardown, bind-workdir removal). Additive only.</span></span><br><span class="line">  <span class="comment">#</span></span><br><span class="line">  <span class="comment"># IMPORTANT: While this script runs the runner stops task heartbeats and stays</span></span><br><span class="line">  <span class="comment"># offline from Gitea&#x27;s perspective until the script exits. A script that never</span></span><br><span class="line">  <span class="comment"># returns blocks new work until post_task_script_timeout kills it (default 5m).</span></span><br><span class="line">  <span class="comment"># Keep scripts short; set post_task_script_timeout to a safe upper bound.</span></span><br><span class="line">  <span class="comment">#</span></span><br><span class="line">  <span class="comment"># Output -&gt; runner process log (not the job log). Non-zero exit -&gt; warning only.</span></span><br><span class="line">  <span class="comment"># Windows: use .exe, .bat, or .cmd. PowerShell (.ps1) is not supported yet as</span></span><br><span class="line">  <span class="comment"># the configured path; wrap PowerShell commands in a .cmd file instead.</span></span><br><span class="line">  <span class="comment"># Full guide: docs/post-task-script.md</span></span><br><span class="line">  <span class="comment">#post_task_script: &#x27;&#x27;</span></span><br><span class="line">  <span class="comment"># Hard limit on post_task_script runtime. Default if omitted: 5m.</span></span><br><span class="line">  <span class="comment">#post_task_script_timeout: 5m</span></span><br><span class="line">  <span class="comment"># Scripts run inside the job environment before the job&#x27;s first step and after its last</span></span><br><span class="line">  <span class="comment"># one, the equivalent of GitHub&#x27;s ACTIONS_RUNNER_HOOK_JOB_STARTED and</span></span><br><span class="line">  <span class="comment"># ACTIONS_RUNNER_HOOK_JOB_COMPLETED, which are read when these are unset. The paths are</span></span><br><span class="line">  <span class="comment"># resolved inside the job environment. Either one failing fails the job.</span></span><br><span class="line">  <span class="comment"># Full guide: docs/job-hooks.md</span></span><br><span class="line">  <span class="comment">#hooks:</span></span><br><span class="line">  <span class="comment">#  job_started: &#x27;&#x27;</span></span><br><span class="line">  <span class="comment">#  job_completed: &#x27;&#x27;</span></span><br><span class="line"></span><br><span class="line"><span class="attr">cache:</span></span><br><span class="line">  <span class="comment"># Enable caching (used by actions/cache and similar actions). Off means no built-in server is</span></span><br><span class="line">  <span class="comment"># started and no job is registered with an external_server either.</span></span><br><span class="line">  <span class="comment">#enabled: true</span></span><br><span class="line">  <span class="comment"># Directory where cache blobs are stored on disk. Default: $HOME/.cache/actcache</span></span><br><span class="line">  <span class="comment"># Ignored when external_server is set.</span></span><br><span class="line">  <span class="comment">#dir: &quot;&quot;</span></span><br><span class="line">  <span class="comment"># IP or hostname jobs reach the cache server at, detected when empty. 0.0.0.0 is not valid.</span></span><br><span class="line">  <span class="comment"># If jobs cannot reach the detected one, set the host&#x27;s address and publish a fixed port.</span></span><br><span class="line">  <span class="comment">#host: &quot;&quot;</span></span><br><span class="line">  <span class="comment"># Port for the built-in cache server. 0 picks a random free port.</span></span><br><span class="line">  <span class="comment">#port: 0</span></span><br><span class="line">  <span class="comment"># URL of a shared `gitea-runner cache-server` to forward cache calls to.</span></span><br><span class="line">  <span class="comment"># Set on every runner that should share a cache pool. A trailing slash is optional.</span></span><br><span class="line">  <span class="comment"># Example: &quot;http://cache-host:8088/&quot;</span></span><br><span class="line">  <span class="comment"># Requires external_secret (below) to match the value on the cache-server.</span></span><br><span class="line">  <span class="comment">#external_server: &quot;&quot;</span></span><br><span class="line">  <span class="comment"># Shared secret between this runner and the external cache-server.</span></span><br><span class="line">  <span class="comment"># Required when external_server is set. Must be identical on every runner and the cache-server.</span></span><br><span class="line">  <span class="comment"># Generate with: openssl rand -hex 32</span></span><br><span class="line">  <span class="comment">#external_secret: &quot;&quot;</span></span><br><span class="line">  <span class="comment"># Path to a file containing the shared secret, as an alternative to external_secret.</span></span><br><span class="line">  <span class="comment"># Use this to keep the secret out of this file.</span></span><br><span class="line">  <span class="comment"># Surrounding whitespace is trimmed, so a trailing newline in the file is fine.</span></span><br><span class="line">  <span class="comment"># Setting both external_secret and external_secret_file is an error.</span></span><br><span class="line">  <span class="comment">#external_secret_file: &quot;&quot;</span></span><br><span class="line">  <span class="comment"># Store the cache in an S3-compatible bucket such as AWS S3, MinIO or RustFS. Runners with</span></span><br><span class="line">  <span class="comment"># the same settings use the same cache. Cannot be combined with external_server. Add lifecycle</span></span><br><span class="line">  <span class="comment"># rules to the bucket that expire old caches and abort incomplete multipart uploads.</span></span><br><span class="line">  <span class="comment"># region defaults to us-east-1, and path_style to false for AWS and true otherwise.</span></span><br><span class="line">  <span class="comment"># access_key and secret_key can also be set directly instead of read from files.</span></span><br><span class="line">  <span class="comment">#s3:</span></span><br><span class="line">  <span class="comment">#  endpoint: &quot;http://minio:9000&quot;</span></span><br><span class="line">  <span class="comment">#  region: &quot;us-east-1&quot;</span></span><br><span class="line">  <span class="comment">#  bucket: &quot;runner-cache&quot;</span></span><br><span class="line">  <span class="comment">#  prefix: &quot;gitea-runner-cache&quot;</span></span><br><span class="line">  <span class="comment">#  path_style: true</span></span><br><span class="line">  <span class="comment">#  access_key_file: &quot;/run/secrets/cache-s3-access-key&quot;</span></span><br><span class="line">  <span class="comment">#  secret_key_file: &quot;/run/secrets/cache-s3-secret-key&quot;</span></span><br><span class="line">  <span class="comment"># When true, reuse a cached action instead of fetching from the remote on every job.</span></span><br><span class="line">  <span class="comment"># A moved tag (e.g. a re-tagged &quot;v6&quot;) or an updated branch stays at the cached commit</span></span><br><span class="line">  <span class="comment"># until its cache entry expires or is manually removed. A cached action whose files changed size</span></span><br><span class="line">  <span class="comment"># since it was downloaded is still fetched again, unless an older runner cached it without sizes.</span></span><br><span class="line">  <span class="comment">#offline_mode: false</span></span><br><span class="line">  <span class="comment"># Serve the actions cache service v2 API. The actions that use it fall back to v1 on any host</span></span><br><span class="line">  <span class="comment"># they do not take for GitHub, so reaching it means editing that check out of their own bundle,</span></span><br><span class="line">  <span class="comment"># put back after the copy into the job. That edit is made either way, this only governs the API</span></span><br><span class="line">  <span class="comment"># advertised. A bundle that does not match is left alone. With v2, artifact uploads go via the</span></span><br><span class="line">  <span class="comment"># cache server.</span></span><br><span class="line">  <span class="comment">#v2: true</span></span><br><span class="line">  <span class="comment"># How the cache server discards entries, ignored when external_server or s3 is set since</span></span><br><span class="line">  <span class="comment"># those apply their own. Leave a setting out for its default; 0s or 0 turns the three</span></span><br><span class="line">  <span class="comment"># limits off. Sizes accept 10GB, 512mb, 1TiB or a plain byte count, binary either way.</span></span><br><span class="line">  <span class="comment"># Whatever these allow, the cache still sheds entries to keep free space on its volume, room</span></span><br><span class="line">  <span class="comment"># for uploads included, above health_check.min_free_disk_space_mb when health checks are enabled.</span></span><br><span class="line">  <span class="comment"># Remove entries nothing has read or written within this window. Only last access counts.</span></span><br><span class="line">  <span class="comment">#retention: 168h</span></span><br><span class="line">  <span class="comment"># Cap one repository, removing its least recently accessed entries until it fits. An entry</span></span><br><span class="line">  <span class="comment"># larger than the limit is dropped rather than emptying the repository to make room.</span></span><br><span class="line">  <span class="comment">#repo_size_limit: 10GB</span></span><br><span class="line">  <span class="comment"># Cap the whole cache the same way. Off by default, since the free space floor bounds it.</span></span><br><span class="line">  <span class="comment">#size_limit: 0</span></span><br><span class="line">  <span class="comment"># Minimum time between two eviction sweeps. This one has no &quot;off&quot;.</span></span><br><span class="line">  <span class="comment">#sweep_interval: 1h</span></span><br><span class="line"></span><br><span class="line"><span class="attr">container:</span></span><br><span class="line">  <span class="attr">network:</span> <span class="string">&quot;net&quot;</span> <span class="comment"># 此处应该为在docker-compose.yml配置的网络</span></span><br><span class="line">  <span class="comment"># Specifies the network to which the container will connect.</span></span><br><span class="line">  <span class="comment"># Could be host, bridge or the name of a custom network.</span></span><br><span class="line">  <span class="comment"># A runner container outside bridge cannot join it, so jobs on bridge cannot reach its cache.</span></span><br><span class="line">  <span class="comment"># If it&#x27;s empty, runner will create a network automatically.</span></span><br><span class="line">  <span class="comment"># Deprecated: `network_mode` is still accepted for old configs; use `network` instead.</span></span><br><span class="line">  <span class="comment">#network: &quot;&quot;</span></span><br><span class="line">  <span class="comment"># network_create_options only apply when `network` is left empty and the runner</span></span><br><span class="line">  <span class="comment"># auto-creates a per-job network that does not already exist. They have no effect</span></span><br><span class="line">  <span class="comment"># when a custom `network` name is set, because that network is used as-is and never</span></span><br><span class="line">  <span class="comment"># created by the runner. Omit the entire block to use Docker&#x27;s defaults. An auto-created</span></span><br><span class="line">  <span class="comment"># network is labelled com.gitea.runner.uuid=&lt;this runner&#x27;s uuid&gt;, which is how the idle</span></span><br><span class="line">  <span class="comment"># cleanup tells its own leftovers apart from those of other runners on the same daemon.</span></span><br><span class="line">  <span class="comment"># It also takes the `mtu` set in the Docker daemon config.</span></span><br><span class="line">  <span class="comment">#network_create_options:</span></span><br><span class="line">  <span class="comment">#  enable_ipv4: true # Omit to use Docker&#x27;s default (IPv4 enabled). Set false to disable IPv4.</span></span><br><span class="line">  <span class="comment">#  enable_ipv6: false # Omit to use Docker&#x27;s default (IPv6 disabled). Enabling it requires dockerd started with --ipv6.</span></span><br><span class="line">  <span class="comment"># Whether to use privileged mode or not when launching task containers (privileged mode is required for Docker-in-Docker).</span></span><br><span class="line">  <span class="comment">#privileged: false</span></span><br><span class="line">  <span class="comment"># Any other options to be used when the container is started, for example:</span></span><br><span class="line">  <span class="comment">#   options: --add-host=my.gitea.url:host-gateway</span></span><br><span class="line">  <span class="comment"># A volume declared here replaces the one the runner would mount on the same container path, so the</span></span><br><span class="line">  <span class="comment"># tool cache can be kept on the host. Its source must also be allowed by valid_volumes below:</span></span><br><span class="line">  <span class="comment">#   options: --volume /host/toolcache:/opt/hostedtoolcache</span></span><br><span class="line">  <span class="comment"># With privileged disabled, options that could escape the container (--security-opt, --device,</span></span><br><span class="line">  <span class="comment"># --cap-add, --pid, ...) are ignored in a workflow&#x27;s container.options, but keep working here.</span></span><br><span class="line">  <span class="comment"># Limits set here cap what a workflow can request for the job container.</span></span><br><span class="line">  <span class="comment"># A workflow cannot override --user or turn off --read-only when enabled here.</span></span><br><span class="line">  <span class="comment">#options:</span></span><br><span class="line">  <span class="comment"># The parent directory of a job&#x27;s working directory.</span></span><br><span class="line">  <span class="comment"># <span class="doctag">NOTE:</span> There is no need to add the first &#x27;/&#x27; of the path as runner will add it automatically.</span></span><br><span class="line">  <span class="comment"># If the path starts with &#x27;/&#x27;, the &#x27;/&#x27; will be trimmed.</span></span><br><span class="line">  <span class="comment"># For example, if the parent directory is /path/to/my/dir, workdir_parent should be path/to/my/dir</span></span><br><span class="line">  <span class="comment"># If it&#x27;s empty, /workspace will be used.</span></span><br><span class="line">  <span class="comment"># Purely numeric subdirectories under this path are reserved for task workspaces and may be removed by idle cleanup.</span></span><br><span class="line">  <span class="comment">#workdir_parent:</span></span><br><span class="line">  <span class="comment"># Volumes and bind mounts containers may mount, as globs (https://github.com/bmatcuk/doublestar#patterns).</span></span><br><span class="line">  <span class="comment"># `*` matches within a path segment, `**` across segments. Empty allows none. tmpfs mounts are always allowed.</span></span><br><span class="line">  <span class="comment"># A `:ro` suffix allows only read-only mounts, unless an entry without it matches too.</span></span><br><span class="line">  <span class="comment"># For example, to allow the `data` volume and all json files in `/src`, and `/etc/ssl/certs` only read-only:</span></span><br><span class="line">  <span class="comment"># valid_volumes:</span></span><br><span class="line">  <span class="comment">#   - data</span></span><br><span class="line">  <span class="comment">#   - /src/*.json</span></span><br><span class="line">  <span class="comment">#   - /etc/ssl/certs:ro</span></span><br><span class="line">  <span class="comment"># To allow any volume:</span></span><br><span class="line">  <span class="comment"># valid_volumes:</span></span><br><span class="line">  <span class="comment">#   - &#x27;**&#x27;</span></span><br><span class="line">  <span class="comment">#valid_volumes: []</span></span><br><span class="line">  <span class="comment"># Volumes and bind mounts the runner adds to every job, service and docker action container, as in</span></span><br><span class="line">  <span class="comment"># `docker run --volume`, with sources on the docker daemon&#x27;s host. One the workflow mounts on the same</span></span><br><span class="line">  <span class="comment"># container path takes its place. Their sources need no valid_volumes entry, and workflow volumes may</span></span><br><span class="line">  <span class="comment"># use them only with the same access, though a job given the docker socket can mount anything.</span></span><br><span class="line">  <span class="comment"># Docker only, use pod_template on Kubernetes. For example, to trust a private CA in Debian and</span></span><br><span class="line">  <span class="comment"># Ubuntu based images:</span></span><br><span class="line">  <span class="comment"># volumes:</span></span><br><span class="line">  <span class="comment">#   - /etc/ssl/certs/ca-certificates.crt:/etc/ssl/certs/ca-certificates.crt:ro</span></span><br><span class="line">  <span class="comment">#volumes: []</span></span><br><span class="line">  <span class="comment"># Overrides the docker client host with the specified one.</span></span><br><span class="line">  <span class="comment"># If it&#x27;s empty, runner will find an available docker host automatically.</span></span><br><span class="line">  <span class="comment"># If it&#x27;s &quot;-&quot;, runner will find an available docker host automatically, but won&#x27;t mount it into the job and action containers.</span></span><br><span class="line">  <span class="comment"># If it&#x27;s not empty or &quot;-&quot;, the specified docker host will be used. An error will be returned if it doesn&#x27;t work.</span></span><br><span class="line">  <span class="comment">#docker_host: &quot;&quot;</span></span><br><span class="line">  <span class="comment"># Pull docker image(s) even if already present.</span></span><br><span class="line">  <span class="comment"># Defaults to false when the key is omitted.</span></span><br><span class="line">  <span class="comment"># Two exceptions: an image pinned by digest (image@sha256:...) cannot change, so it is never</span></span><br><span class="line">  <span class="comment"># re-pulled, and a pull that fails while a copy is already on the host does not fail the job,</span></span><br><span class="line">  <span class="comment"># which runs on that copy with a warning in its log.</span></span><br><span class="line">  <span class="comment">#force_pull: false</span></span><br><span class="line">  <span class="comment"># Rebuild docker image(s) even if already present</span></span><br><span class="line">  <span class="comment">#force_rebuild: false</span></span><br><span class="line">  <span class="comment"># Always require a reachable docker daemon, even if not required by runner</span></span><br><span class="line">  <span class="comment">#require_docker: false</span></span><br><span class="line">  <span class="comment"># Timeout to wait for the docker daemon to be reachable, if docker is required by require_docker or runner</span></span><br><span class="line">  <span class="comment">#docker_timeout: 0s</span></span><br><span class="line">  <span class="comment"># Mount the workspace from a host directory instead of a Docker volume, so jobs</span></span><br><span class="line">  <span class="comment"># can bind-mount it by its own path into sibling containers (&quot;.:/app&quot; in docker</span></span><br><span class="line">  <span class="comment"># compose). Not needed when jobs get the Docker proxy or workflows use the</span></span><br><span class="line">  <span class="comment"># GITEA_DOCKER_WORKSPACE variable.</span></span><br><span class="line">  <span class="comment"># The workspace parent directory must be mounted into the runner container.</span></span><br><span class="line">  <span class="comment">#bind_workdir: false</span></span><br><span class="line">  <span class="comment"># How long a job waits for a service container that declares a healthcheck to become</span></span><br><span class="line">  <span class="comment"># healthy. A negative value (e.g. -1s) starts the steps without waiting.</span></span><br><span class="line">  <span class="comment">#service_ready_timeout: 5m</span></span><br><span class="line">  <span class="comment"># Remove the containers, networks and volumes a job creates through its Docker proxy when</span></span><br><span class="line">  <span class="comment"># the job ends. Leave off when jobs deploy services to the runner&#x27;s Docker daemon.</span></span><br><span class="line">  <span class="comment">#sweep: false</span></span><br><span class="line"></span><br><span class="line"><span class="attr">host:</span></span><br><span class="line">  <span class="comment"># The parent directory of a job&#x27;s working directory.</span></span><br><span class="line">  <span class="comment"># If it&#x27;s empty, $HOME/.cache/act/ will be used.</span></span><br><span class="line">  <span class="comment">#workdir_parent:</span></span><br><span class="line">  <span class="comment"># Run Linux host jobs at workdir_parent/workspaces/&lt;owner&gt;/&lt;repo&gt;/&lt;repo&gt; instead of a random</span></span><br><span class="line">  <span class="comment"># directory. Needs CAP_SYS_ADMIN, see docs/host-mode.md.</span></span><br><span class="line">  <span class="comment">#stable_workdir: false</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># Jobs that run as Kubernetes pods, see docs/kubernetes.md.</span></span><br><span class="line"><span class="attr">kubernetes:</span></span><br><span class="line">  <span class="comment">#kubeconfig: &quot;&quot;</span></span><br><span class="line">  <span class="comment">#namespace: &quot;&quot;</span></span><br><span class="line">  <span class="comment">#pod_template: &#123;&#125;</span></span><br><span class="line">  <span class="comment"># Pod templates merged over pod_template, in runs-on order, for jobs whose runs-on has the label they are keyed by.</span></span><br><span class="line">  <span class="comment">#pod_templates: &#123;&#125;</span></span><br><span class="line">  <span class="comment"># Have job pods fetch directories, such as actions, and copies of 64 KiB or more gzipped from the runner over the pod network,</span></span><br><span class="line">  <span class="comment"># instead of the runner streaming them through the API server. An init container copies gitea-runner from image into each job pod.</span></span><br><span class="line">  <span class="comment"># api: through the API server (default). auto: over the pod network, through the API server for a job pod that</span></span><br><span class="line">  <span class="comment"># cannot reach the runner. direct: over the pod network only, so a broken setup fails jobs instead of quietly</span></span><br><span class="line">  <span class="comment"># costing API server traffic again.</span></span><br><span class="line">  <span class="comment">#transfer:</span></span><br><span class="line">  <span class="comment">#  mode: api</span></span><br><span class="line">  <span class="comment">#  # Address and port the runner listens on and job pods reach it at, the outbound IP and a free port when empty.</span></span><br><span class="line">  <span class="comment">#  host: &quot;&quot;</span></span><br><span class="line">  <span class="comment">#  port: 0</span></span><br><span class="line">  <span class="comment">#  # Image with gitea-runner on its PATH, the runner pod&#x27;s image when it has a single container and runs in namespace.</span></span><br><span class="line">  <span class="comment">#  image: &quot;&quot;</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># Optional local task-admission checks. Disabled by default. When enabled, low</span></span><br><span class="line"><span class="comment"># disk space or a failing script pauses new task fetching; existing jobs continue.</span></span><br><span class="line"><span class="comment"># No health checks run while any job is active; the last result is reused until idle.</span></span><br><span class="line"><span class="attr">health_check:</span></span><br><span class="line">  <span class="comment">#enabled: false</span></span><br><span class="line">  <span class="comment"># Minimum free space required on the filesystem holding runner workspaces.</span></span><br><span class="line">  <span class="comment"># Defaults to 1024 MiB when omitted or set to zero.</span></span><br><span class="line">  <span class="comment">#min_free_disk_space_mb: 1024</span></span><br><span class="line">  <span class="comment"># Optional additional executable, or a .bat or .cmd file on Windows. A non-zero</span></span><br><span class="line">  <span class="comment"># exit, timeout, or startup failure marks the runner unavailable.</span></span><br><span class="line">  <span class="comment">#script: &#x27;&#x27;</span></span><br><span class="line">  <span class="comment"># How long a script result is cached and its maximum execution time.</span></span><br><span class="line">  <span class="comment">#interval: 30s</span></span><br><span class="line">  <span class="comment">#timeout: 10s</span></span><br><span class="line"></span><br><span class="line"><span class="attr">metrics:</span></span><br><span class="line">  <span class="comment"># Enable the Prometheus metrics endpoint.</span></span><br><span class="line">  <span class="comment"># When enabled, metrics are served at /metrics, liveness at /healthz, and</span></span><br><span class="line">  <span class="comment"># task-admission readiness at /readyz.</span></span><br><span class="line">  <span class="comment">#enabled: false</span></span><br><span class="line">  <span class="comment"># The address for the metrics HTTP server to listen on.</span></span><br><span class="line">  <span class="comment"># Defaults to localhost only. Set to &quot;:9101&quot; to allow external access,</span></span><br><span class="line">  <span class="comment"># but ensure the port is firewall-protected as there is no authentication.</span></span><br><span class="line">  <span class="comment">#addr: &quot;127.0.0.1:9101&quot;</span></span><br><span class="line">  <span class="comment"># Consecutive polling failures may last this long before /readyz returns 503.</span></span><br><span class="line">  <span class="comment">#readiness_grace: 30s</span></span><br></pre></td></tr></table></figure></div>
+
+		</div>
+
+		
+		<div class="post-copyright-info w-full my-8 px-2 sm:px-6 md:px-8">
+			<div class="article-copyright-info-container">
+    <ul>
+        <li><strong>标题:</strong> Gitea部署教程(Docker Compose)</li>
+        <li><strong>作者:</strong> Demise</li>
+        <li><strong>创建于
+                :</strong> 2026-12-26 21:56:12</li>
+        
+            <li>
+                <strong>更新于
+                    :</strong> 2026-12-26 21:56:12
+            </li>
+        
+        <li>
+            <strong>链接:</strong> https://epicdemise1.github.io/2026/12/26/Gitea部署教程-Docker-Compose/
+        </li>
+        <li>
+            <strong>
+                版权声明:
+            </strong>
+            
+
+            
+                本文章采用 <a class="license" target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by-nc-sa/4.0">CC BY-NC-SA 4.0</a> 进行许可。
+            
+        </li>
+    </ul>
+</div>
+
+		</div>
+		
+
+		
+		<ul class="post-tags-box text-lg mt-1.5 flex-wrap justify-center flex md:hidden">
+			
+			<li class="tag-item mx-0.5">
+				<a href="/tags/Docker/">#Docker</a>&nbsp;
+			</li>
+			
+		</ul>
+		
+
+		
+
+		
+		<div class="article-nav my-8 flex justify-between items-center px-2 sm:px-6 md:px-8">
+			
+			
+			<div class="article-next border-border-color shadow-redefine-flat shadow-shadow-color-2 rounded-medium px-4 py-2 hover:shadow-redefine-flat-hover hover:shadow-shadow-color-2">
+				<a class="next" rel="next" href="/2026/12/26/Windows%E7%9A%84C-C-%E7%8E%AF%E5%A2%83%E9%85%8D%E7%BD%AE-MSYS2/">
+					<span class="title flex justify-center items-center">
+						<span class="post-nav-title-item truncate max-w-48">Windows的C/C++环境配置(MSYS2)</span>
+						<span class="post-nav-item">下一篇</span>
+					</span>
+					<span class="right arrow-icon flex justify-center items-center">
+						<i class="fa-solid fa-chevron-right"></i>
+					</span>
+				</a>
+			</div>
+			
+		</div>
+		
+
+
+		
+	</div>
+
+	
+	<div class="toc-content-container">
+		<div class="post-toc-wrap">
+	<div class="post-toc">
+		<div class="toc-title">目录</div>
+		<div class="page-title">Gitea部署教程(Docker Compose)</div>
+		<ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#Docker-Compose"><span class="nav-text">Docker Compose</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#config-yml%E9%85%8D%E7%BD%AE"><span class="nav-text">config.yml配置</span></a></li></ol>
+
+	</div>
+</div>
+	</div>
+	
+</div>
+
+			</div>
+
+			
+		</div>
+
+		<div class="main-content-footer">
+			<footer class="footer mt-5 py-5 h-auto text-base text-third-text-color relative border-t-2 border-t-border-color">
+    <div class="info-container py-3 text-center">
+        
+            <div class="customize-info my-1">专注网络安全、CTF 与编程学习 | 道阻且长，行则将至</div>
+        
+        <div class="text-center">
+            &copy;
+            
+              <span>2026</span>
+              -
+            
+            2026&nbsp;&nbsp;<i class="fa-solid fa-heart fa-beat" style="--fa-animation-duration: 0.5s; color: #f54545"></i>&nbsp;&nbsp;<a href="/">Demise</a>
+            
+                
+                <p class="post-count space-x-0.5">
+                    <span>
+                        共撰写了 13 篇文章
+                    </span>
+                    
+                        <span>
+                            共 14.3k 字
+                        </span>
+                    
+                </p>
+            
+        </div>
+        
+            <script data-swup-reload-script src="https://cn.vercount.one/js"></script>
+            <div class="relative text-center lg:absolute lg:right-[20px] lg:top-1/2 lg:-translate-y-1/2 lg:text-right">
+                
+                    <span id="busuanzi_container_site_uv" class="lg:!block">
+                        <span class="text-sm">访问人数</span>
+                        <span id="busuanzi_value_site_uv"></span>
+                    </span>
+                
+                
+                    <span id="busuanzi_container_site_pv" class="lg:!block">
+                        <span class="text-sm">总访问量</span>
+                        <span id="busuanzi_value_site_pv"></span>
+                    </span>
+                
+            </div>
+        
+        <div class="relative text-center lg:absolute lg:left-[20px] lg:top-1/2 lg:-translate-y-1/2 lg:text-left">
+            <span class="lg:block text-sm">由 <?xml version="1.0" encoding="utf-8"?><!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd"><svg class="relative top-[2px] inline-block align-baseline" version="1.1" id="圖層_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" width="1rem" height="1rem" viewBox="0 0 512 512" enable-background="new 0 0 512 512" xml:space="preserve"><path fill="#0E83CD" d="M256.4,25.8l-200,115.5L56,371.5l199.6,114.7l200-115.5l0.4-230.2L256.4,25.8z M349,354.6l-18.4,10.7l-18.6-11V275H200v79.6l-18.4,10.7l-18.6-11v-197l18.5-10.6l18.5,10.8V237h112v-79.6l18.5-10.6l18.5,10.8V354.6z"/></svg><a target="_blank" class="text-base" href="https://hexo.io">Hexo</a> 驱动</span>
+            <span class="text-sm lg:block">主题&nbsp;<a class="text-base" target="_blank" href="https://github.com/EvanNotFound/hexo-theme-redefine">Redefine v2.9.0</a></span>
+        </div>
+        
+        
+            <div>
+                博客已运行 <span class="odometer" id="runtime_days" ></span> 天 <span class="odometer" id="runtime_hours"></span> 小时 <span class="odometer" id="runtime_minutes"></span> 分钟 <span class="odometer" id="runtime_seconds"></span> 秒
+            </div>
+        
+        
+            <script data-swup-reload-script>
+                try {
+                    function odometer_init() {
+                    const elements = document.querySelectorAll('.odometer');
+                    elements.forEach(el => {
+                        new Odometer({
+                            el,
+                            format: '( ddd).dd',
+                            duration: 200
+                        });
+                    });
+                    }
+                    odometer_init();
+                } catch (error) {}
+            </script>
+        
+        
+            
+                
+        
+                
+        
+        
+    </div>  
+</footer>
+		</div>
+	</div>
+
+	
+	<div class="post-tools">
+		<div class="post-tools-container">
+	<ul class="article-tools-list">
+		<!-- TOC aside toggle -->
+		
+		<li class="right-bottom-tools page-aside-toggle">
+			<i class="fa-regular fa-outdent"></i>
+		</li>
+		
+
+		<!-- go comment -->
+		
+	</ul>
+</div>
+	</div>
+	
+
+	<div class="right-side-tools-container">
+		<div class="side-tools-container">
+	<ul class="hidden-tools-list">
+		<li class="right-bottom-tools tool-font-adjust-plus flex justify-center items-center">
+			<i class="fa-regular fa-magnifying-glass-plus"></i>
+		</li>
+
+		<li class="right-bottom-tools tool-font-adjust-minus flex justify-center items-center">
+			<i class="fa-regular fa-magnifying-glass-minus"></i>
+		</li>
+
+		<li class="right-bottom-tools tool-dark-light-toggle flex justify-center items-center">
+			<i class="fa-regular fa-moon"></i>
+		</li>
+
+		<!-- rss -->
+		
+		<li class="right-bottom-tools rss flex justify-center items-center">
+			<a class="flex justify-center items-center" href="/atom.xml" target="_blank">
+				<i class="fa-regular fa-rss"></i>
+			</a>
+		</li>
+		
+
+		
+
+		<li class="right-bottom-tools tool-scroll-to-bottom flex justify-center items-center">
+			<i class="fa-regular fa-arrow-down"></i>
+		</li>
+	</ul>
+
+	<ul class="visible-tools-list">
+		<li class="right-bottom-tools toggle-tools-list flex justify-center items-center">
+			<i class="fa-regular fa-cog fa-spin"></i>
+		</li>
+		
+		<li class="right-bottom-tools tool-scroll-to-top flex justify-center items-center">
+			<i class="arrow-up fas fa-arrow-up"></i>
+			<span class="percent"></span>
+		</li>
+		
+		
+	</ul>
+</div>
+	</div>
+
+	<div class="image-viewer-container" role="dialog" aria-modal="true" aria-label="图片查看器">
+	<button class="image-viewer-close" type="button" aria-label="关闭">
+		<i class="fa-solid fa-xmark"></i>
+	</button>
+	<button class="image-viewer-prev" type="button" aria-label="上一页">
+		<i class="fa-solid fa-chevron-left"></i>
+	</button>
+	<div class="image-viewer-frame">
+		<img src="" alt="">
+	</div>
+	<div class="image-viewer-exif-panel hidden absolute left-1/2 bottom-20 -translate-x-1/2 w-[min(92vw,420px)] max-h-[60vh] overflow-hidden rounded-2xl bg-background-color-transparent-80 p-4 text-left shadow-redefine-flat backdrop-blur-md" role="dialog" aria-label="EXIF" aria-hidden="true">
+		<div class="flex items-center justify-between mb-3">
+			<span class="text-sm font-semibold text-first-text-color">EXIF</span>
+			<button class="image-viewer-exif-close flex h-8 w-8 items-center justify-center rounded-full bg-background-color-transparent-80 text-first-text-color transition hover:bg-background-color-transparent-40" type="button" aria-label="关闭">
+				<i class="fa-solid fa-xmark text-[0.65rem]"></i>
+			</button>
+		</div>
+		<div class="image-viewer-exif-cards grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[50vh] overflow-y-auto pr-1 scrollbar-hide"></div>
+		<template class="image-viewer-exif-card-template">
+			<div class="rounded-lg bg-background-color-transparent-40 px-3 py-2">
+				<div class="image-viewer-exif-card-header flex items-center gap-2 mb-1">
+					<i class="image-viewer-exif-card-icon fa-solid fa-circle-info text-xs text-third-text-color"></i>
+					<div class="image-viewer-exif-card-title text-xs font-semibold text-first-text-color"></div>
+				</div>
+				<div class="image-viewer-exif-card-items flex flex-col gap-1"></div>
+			</div>
+		</template>
+	</div>
+	<button class="image-viewer-exif-toggle flex items-center gap-2 hidden absolute left-1/2 bottom-6 -translate-x-1/2 rounded-full border border-border-color bg-background-color-transparent-80 px-4 py-2 text-first-text-color backdrop-blur-md transition hover:bg-background-color-transparent-40" type="button" aria-label="EXIF" aria-expanded="false">
+		<i class="fa-solid fa-circle-info text-xs"></i>
+		<span class="text-xs font-semibold uppercase tracking-wider">EXIF</span>
+	</button>
+	<button class="image-viewer-next" type="button" aria-label="下一页">
+		<i class="fa-solid fa-chevron-right"></i>
+	</button>
+</div>
+
+
+	
+	<div class="search-pop-overlay">
+	<div class="popup search-popup">
+		<div class="search-header">
+			<span class="search-input-field-pre">
+				<i class="fa-solid fa-keyboard"></i>
+			</span>
+			<div class="search-input-container">
+				<input autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="站内搜索您需要的内容..." spellcheck="false" type="search" class="search-input">
+			</div>
+			<span class="popup-btn-close">
+				<i class="fa-solid fa-times"></i>
+			</span>
+		</div>
+		<div id="search-result">
+			<div id="no-result">
+				<i class="fa-solid fa-spinner fa-spin-pulse fa-5x fa-fw"></i>
+			</div>
+		</div>
+	</div>
+</div>
+	
+
+</main>
+
+
+
+<script src="/js/build/libs/Swup.min.js"></script>
+
+<script src="/js/build/libs/SwupSlideTheme.min.js"></script>
+
+<script src="/js/build/libs/SwupScriptsPlugin.min.js"></script>
+
+<script src="/js/build/libs/SwupProgressPlugin.min.js"></script>
+
+<script src="/js/build/libs/SwupScrollPlugin.min.js"></script>
+
+<script src="/js/build/libs/SwupPreloadPlugin.min.js"></script>
+
+<script>
+    window.swup = new Swup({
+        plugins: [
+            new SwupScriptsPlugin({
+                optin: true,
+            }),
+            new SwupProgressPlugin(),
+            new SwupScrollPlugin({
+                offset: 80,
+            }),
+            new SwupSlideTheme({
+                mainElement: ".main-content-body",
+            }),
+            new SwupPreloadPlugin(),
+        ],
+        containers: ["#swup"],
+    });
+
+    window.dispatchEvent(
+        new CustomEvent("redefine:swup:ready", {
+            detail: {
+                swup: window.swup,
+            },
+        }),
+    );
+</script>
+
+
+
+
+	
+<script src="/js/build/main.js" type="module"></script>
+
+
+
+    
+<script src="/js/build/libs/odometer.min.js"></script>
+
+    
+<link rel="stylesheet" href="/assets/odometer-theme-minimal.css">
+
+
+
+
+
+
+
+  
+<script src="/js/build/libs/Typed.min.js"></script>
+
+
+
+
+
+
+
+
+
+
+<script src="/js/build/libs/moment-with-locales.min.js" data-swup-reload-script=""></script>
+
+
+    
+<script src="/js/build/libs/pangu.min.js"></script>
+
+
+
+	
+</body>
+
+</html>
