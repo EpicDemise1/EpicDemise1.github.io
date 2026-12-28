@@ -94,7 +94,7 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:image" content="https://epicdemise1.github.io/images/redefine-og.webp">
 <meta property="article:published_time" content="2026-11-29T12:56:08.000Z">
-<meta property="article:modified_time" content="2026-12-26T13:45:44.003Z">
+<meta property="article:modified_time" content="2026-12-28T17:09:41.612Z">
 <meta property="article:author" content="Demise">
 <meta property="article:tag" content="Docker">
 <meta name="twitter:card" content="summary">
@@ -621,8 +621,8 @@
     
         <span class="article-date article-meta-item">
             <i class="fa-regular fa-wrench"></i>&nbsp;
-            <span class="desktop">2026-12-26 21:45:44</span>
-            <span class="mobile">2026-12-26 21:45:44</span>
+            <span class="desktop">2026-12-29 01:09:41</span>
+            <span class="mobile">2026-12-29 01:09:41</span>
             <span class="hover-info">更新</span>
         </span>
     
@@ -670,12 +670,12 @@
     
     
         <span class="article-wordcount article-meta-item">
-            <i class="fa-regular fa-typewriter"></i>&nbsp;<span>1.5k 字</span>
+            <i class="fa-regular fa-typewriter"></i>&nbsp;<span>1.7k 字</span>
         </span>
     
     
         <span class="article-min2read article-meta-item">
-            <i class="fa-regular fa-clock"></i>&nbsp;<span>8 分钟</span>
+            <i class="fa-regular fa-clock"></i>&nbsp;<span>9 分钟</span>
         </span>
     
     
@@ -723,6 +723,24 @@
 <ul>
 <li>修改密码后，可以通过ssh进行连接</li>
 </ul>
+<h2 id="Caddy"><a href="#Caddy" class="headerlink" title="Caddy"></a>Caddy</h2><h3 id="docker-compose-yml"><a href="#docker-compose-yml" class="headerlink" title="docker-compose.yml"></a><code>docker-compose.yml</code></h3><div class="code-container" data-rel="Yaml"><figure class="iseeu highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">services:</span></span><br><span class="line">  <span class="comment"># Caddy 反向代理</span></span><br><span class="line">  <span class="attr">caddy:</span></span><br><span class="line">    <span class="attr">image:</span> <span class="string">caddy:latest</span></span><br><span class="line">    <span class="attr">container_name:</span> <span class="string">caddy</span></span><br><span class="line">    <span class="attr">restart:</span> <span class="string">unless-stopped</span></span><br><span class="line">    <span class="attr">environment:</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">TZ=Asia/Shanghai</span></span><br><span class="line">    <span class="attr">dns:</span></span><br><span class="line">      <span class="bullet">-</span> <span class="number">223.5</span><span class="number">.5</span><span class="number">.5</span></span><br><span class="line">      <span class="bullet">-</span> <span class="number">8.8</span><span class="number">.8</span><span class="number">.8</span></span><br><span class="line">    <span class="comment"># 只绑定内网网卡，示例 192.168.1.10 换成你宿主机内网 IP</span></span><br><span class="line">    <span class="attr">ports:</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">&quot;192.168.137.71:80:80&quot;</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">&quot;192.168.137.71:443:443&quot;</span></span><br><span class="line">    <span class="attr">volumes:</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">./Caddy/Caddyfile:/etc/caddy/Caddyfile:ro</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">caddy_data:/data</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">caddy_config:/config</span></span><br><span class="line">    <span class="attr">networks:</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">common_net</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">weblabs_net</span></span><br></pre></td></tr></table></figure></div>
+
+<h3 id="Caddyfile"><a href="#Caddyfile" class="headerlink" title="Caddyfile"></a><code>Caddyfile</code></h3><blockquote>
+<p>**&#x3D;&#x3D;注意：&#x3D;&#x3D;**指定端口以容器内端口为准</p>
+</blockquote>
+<div class="code-container" data-rel="Plaintext"><figure class="iseeu highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br></pre></td><td class="code"><pre><span class="line"># 内网导航主页</span><br><span class="line">home.home.arpa &#123;</span><br><span class="line">  reverse_proxy home-page:3000</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"># Portainer</span><br><span class="line">portainer.home.arpa &#123;</span><br><span class="line">  reverse_proxy portainer:9000</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"># dbx</span><br><span class="line">dbx.home.arpa &#123;</span><br><span class="line">  reverse_proxy dbx:4224</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"># 靶场示例</span><br><span class="line">sqli.home.arpa &#123;</span><br><span class="line">  reverse_proxy sqli-labs:80</span><br><span class="line">&#125;</span><br><span class="line">pikachu.home.arpa &#123;</span><br><span class="line">  reverse_proxy pikachu:80</span><br><span class="line">&#125;</span><br><span class="line">dvwa.home.arpa &#123;</span><br><span class="line">  reverse_proxy dvwa:80</span><br><span class="line">&#125;</span><br><span class="line">upload.home.arpa &#123;</span><br><span class="line">  reverse_proxy upload-labs:80</span><br><span class="line">&#125;</span><br><span class="line">juice.home.arpa &#123;</span><br><span class="line">  reverse_proxy juice-shop:3000</span><br><span class="line">&#125;</span><br><span class="line">webgoat.home.arpa &#123;</span><br><span class="line">  reverse_proxy webgoat:8080</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure></div>
+
+<h3 id="证书"><a href="#证书" class="headerlink" title="证书"></a>证书</h3><ol>
+<li>导出证书：</li>
+</ol>
+<div class="code-container" data-rel="Bash"><figure class="iseeu highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">docker <span class="built_in">exec</span> caddy <span class="built_in">cat</span> /data/caddy/pki/authorities/local/root.crt &gt; caddy-root.crt</span><br></pre></td></tr></table></figure></div>
+
+<ol start="2">
+<li>在其他主机中安装或浏览器管理<ol>
+<li>FireFox：添加证书管理即可</li>
+</ol>
+</li>
+</ol>
 
 		</div>
 
@@ -737,7 +755,7 @@
         
             <li>
                 <strong>更新于
-                    :</strong> 2026-12-26 21:45:44
+                    :</strong> 2026-12-29 01:09:41
             </li>
         
         <li>
@@ -775,12 +793,12 @@
 		<div class="article-nav my-8 flex justify-between items-center px-2 sm:px-6 md:px-8">
 			
 			<div class="article-prev border-border-color shadow-redefine-flat shadow-shadow-color-2 rounded-medium px-4 py-2 hover:shadow-redefine-flat-hover hover:shadow-shadow-color-2">
-				<a class="prev" rel="prev" href="/2026/12/12/Pikachu-BruteForce/">
+				<a class="prev" rel="prev" href="/2026/11/29/Debian13%E9%85%8D%E7%BD%AE%E6%95%99%E7%A8%8B/">
 					<span class="left arrow-icon flex justify-center items-center">
 						<i class="fa-solid fa-chevron-left"></i>
 					</span>
 					<span class="title flex justify-center items-center">
-						<span class="post-nav-title-item truncate max-w-48">Pikachu-BruteForce WP</span>
+						<span class="post-nav-title-item truncate max-w-48">Debian 13 配置教程</span>
 						<span class="post-nav-item">上一篇</span>
 					</span>
 				</a>
@@ -812,7 +830,7 @@
 	<div class="post-toc">
 		<div class="toc-title">目录</div>
 		<div class="page-title">Docker部署服务</div>
-		<ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%95%B0%E6%8D%AE%E5%BA%93"><span class="nav-text">数据库</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E7%BD%91%E9%A1%B5"><span class="nav-text">网页</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#homepage%E9%85%8D%E7%BD%AE"><span class="nav-text">homepage配置</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E9%9D%B6%E5%9C%BA"><span class="nav-text">靶场</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#Kali"><span class="nav-text">Kali</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E9%85%8D%E7%BD%AE"><span class="nav-text">配置</span></a></li></ol></li></ol>
+		<ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%95%B0%E6%8D%AE%E5%BA%93"><span class="nav-text">数据库</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E7%BD%91%E9%A1%B5"><span class="nav-text">网页</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#homepage%E9%85%8D%E7%BD%AE"><span class="nav-text">homepage配置</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E9%9D%B6%E5%9C%BA"><span class="nav-text">靶场</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#Kali"><span class="nav-text">Kali</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E9%85%8D%E7%BD%AE"><span class="nav-text">配置</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#Caddy"><span class="nav-text">Caddy</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#docker-compose-yml"><span class="nav-text">docker-compose.yml</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#Caddyfile"><span class="nav-text">Caddyfile</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E8%AF%81%E4%B9%A6"><span class="nav-text">证书</span></a></li></ol></li></ol>
 
 	</div>
 </div>
@@ -846,7 +864,7 @@
                     </span>
                     
                         <span>
-                            共 14.9k 字
+                            共 15.1k 字
                         </span>
                     
                 </p>
